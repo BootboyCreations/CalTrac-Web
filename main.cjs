@@ -73,6 +73,29 @@ function startLocalServer() {
   });
 }
 
+async function setWindowIconFromBrand() {
+  if (process.platform !== 'win32' || !mainWindow) return;
+
+  try {
+    const iconBounds = await mainWindow.webContents.executeJavaScript(`(() => {
+      const mark = document.querySelector('.brand-mark');
+      if (!mark) return null;
+      const bounds = mark.getBoundingClientRect();
+      const size = Math.ceil(Math.max(bounds.width, bounds.height));
+      return {
+        x: Math.max(0, Math.floor(bounds.x + (bounds.width - size) / 2)),
+        y: Math.max(0, Math.floor(bounds.y + (bounds.height - size) / 2)),
+        width: size,
+        height: size
+      };
+    })()`);
+    if (!iconBounds) return;
+
+    const image = await mainWindow.capturePage(iconBounds);
+    if (!image.isEmpty()) mainWindow.setIcon(image);
+  } catch (_) {}
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1360,
@@ -95,7 +118,10 @@ function createWindow() {
   mainWindow.webContents.on('will-navigate', (event, url) => {
     if (!url.startsWith(`${APP_ORIGIN}/`)) event.preventDefault();
   });
-  mainWindow.once('ready-to-show', () => mainWindow.show());
+  mainWindow.once('ready-to-show', () => {
+    mainWindow.show();
+    void setWindowIconFromBrand();
+  });
   mainWindow.on('closed', () => { mainWindow = null; });
   mainWindow.loadURL(`${APP_ORIGIN}/`);
 }
