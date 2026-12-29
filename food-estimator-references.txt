@@ -1,0 +1,192 @@
+import Foundation
+import ImageIO
+import Vision
+
+struct FoodEstimate: Sendable {
+    let foodName: String
+    let servingDescription: String
+    let caloriesPerServing: Double
+    let proteinPerServing: Double
+    let carbohydratesPerServing: Double
+    let fatPerServing: Double
+    let matchedLabel: String?
+    let confidence: Double
+    let hasSpecificMatch: Bool
+}
+
+struct FoodReference: Identifiable, Sendable {
+    var id: String { name }
+
+    let name: String
+    let keywords: [String]
+    let serving: String
+    let calories: Double
+    let protein: Double
+    let carbohydrates: Double
+    let fat: Double
+}
+
+enum LocalFoodEstimator {
+    private static let baseReferences: [FoodReference] = [
+        FoodReference(name: "Cheeseburger", keywords: ["cheeseburger"], serving: "1 burger", calories: 535, protein: 30, carbohydrates: 40, fat: 27),
+        FoodReference(name: "French fries", keywords: ["french fries", "fries"], serving: "100 g", calories: 312, protein: 3.4, carbohydrates: 41, fat: 15),
+        FoodReference(name: "Ice cream", keywords: ["ice cream", "icecream"], serving: "1/2 cup", calories: 137, protein: 2, carbohydrates: 16, fat: 7),
+        FoodReference(name: "Doughnut", keywords: ["doughnut", "donut"], serving: "1 doughnut", calories: 260, protein: 4, carbohydrates: 31, fat: 14),
+        FoodReference(name: "Hamburger", keywords: ["hamburger", "burger"], serving: "1 burger", calories: 354, protein: 20, carbohydrates: 29, fat: 17),
+        FoodReference(name: "Sandwich", keywords: ["sandwich", "submarine sandwich"], serving: "1 sandwich", calories: 350, protein: 18, carbohydrates: 35, fat: 14),
+        FoodReference(name: "Pizza", keywords: ["pizza"], serving: "1 slice", calories: 285, protein: 12, carbohydrates: 36, fat: 10),
+        FoodReference(name: "Salad", keywords: ["salad", "green salad"], serving: "1 medium bowl", calories: 150, protein: 5, carbohydrates: 15, fat: 8),
+        FoodReference(name: "Taco", keywords: ["taco"], serving: "1 taco", calories: 170, protein: 9, carbohydrates: 15, fat: 8),
+        FoodReference(name: "Sushi", keywords: ["sushi"], serving: "1 piece", calories: 50, protein: 2, carbohydrates: 7, fat: 1),
+        FoodReference(name: "Chicken", keywords: ["chicken"], serving: "100 g cooked", calories: 165, protein: 31, carbohydrates: 0, fat: 3.6),
+        FoodReference(name: "Salmon", keywords: ["salmon"], serving: "100 g cooked", calories: 206, protein: 22, carbohydrates: 0, fat: 12),
+        FoodReference(name: "Steak", keywords: ["steak", "beef steak"], serving: "100 g cooked", calories: 250, protein: 26, carbohydrates: 0, fat: 16),
+        FoodReference(name: "Pasta", keywords: ["pasta", "spaghetti", "macaroni", "noodle"], serving: "1 cup cooked", calories: 220, protein: 8, carbohydrates: 43, fat: 1.3),
+        FoodReference(name: "Rice", keywords: ["rice"], serving: "1 cup cooked", calories: 205, protein: 4.3, carbohydrates: 45, fat: 0.4),
+        FoodReference(name: "Broccoli", keywords: ["broccoli"], serving: "1 cup cooked", calories: 55, protein: 3.7, carbohydrates: 11, fat: 0.6),
+        FoodReference(name: "Potato", keywords: ["potato"], serving: "1 medium potato", calories: 161, protein: 4.3, carbohydrates: 37, fat: 0.2),
+        FoodReference(name: "Avocado", keywords: ["avocado"], serving: "1 medium avocado", calories: 240, protein: 3, carbohydrates: 13, fat: 22),
+        FoodReference(name: "Pancake", keywords: ["pancake"], serving: "1 medium pancake", calories: 175, protein: 5, carbohydrates: 22, fat: 8),
+        FoodReference(name: "Waffle", keywords: ["waffle"], serving: "1 waffle", calories: 220, protein: 6, carbohydrates: 25, fat: 11),
+        FoodReference(name: "Oatmeal", keywords: ["oatmeal", "porridge"], serving: "1 cup cooked", calories: 154, protein: 5, carbohydrates: 27, fat: 3),
+        FoodReference(name: "Cereal", keywords: ["cereal"], serving: "1 cup", calories: 150, protein: 3, carbohydrates: 30, fat: 2),
+        FoodReference(name: "Yogurt", keywords: ["yogurt", "yoghurt"], serving: "1 cup", calories: 150, protein: 8, carbohydrates: 18, fat: 4),
+        FoodReference(name: "Egg", keywords: ["egg", "omelet", "omelette"], serving: "1 large egg", calories: 72, protein: 6.3, carbohydrates: 0.4, fat: 4.8),
+        FoodReference(name: "Bread", keywords: ["bread", "toast"], serving: "1 slice", calories: 80, protein: 3, carbohydrates: 15, fat: 1),
+        FoodReference(name: "Soup", keywords: ["soup"], serving: "1 cup", calories: 150, protein: 8, carbohydrates: 18, fat: 5),
+        FoodReference(name: "Cake", keywords: ["cake", "cheesecake"], serving: "1 slice", calories: 350, protein: 4, carbohydrates: 50, fat: 15),
+        FoodReference(name: "Cookie", keywords: ["cookie", "biscuit"], serving: "1 medium cookie", calories: 160, protein: 2, carbohydrates: 22, fat: 8),
+        FoodReference(name: "Apple", keywords: ["apple"], serving: "1 medium apple", calories: 95, protein: 0.5, carbohydrates: 25, fat: 0.3),
+        FoodReference(name: "Banana", keywords: ["banana"], serving: "1 medium banana", calories: 105, protein: 1.3, carbohydrates: 27, fat: 0.4),
+        FoodReference(name: "Orange", keywords: ["orange"], serving: "1 medium orange", calories: 62, protein: 1.2, carbohydrates: 15, fat: 0.2),
+        FoodReference(name: "Strawberries", keywords: ["strawberry", "strawberries"], serving: "1 cup", calories: 49, protein: 1, carbohydrates: 12, fat: 0.5),
+        FoodReference(name: "Grapes", keywords: ["grape", "grapes"], serving: "1 cup", calories: 104, protein: 1.1, carbohydrates: 27, fat: 0.2),
+        FoodReference(name: "Milk", keywords: ["milk", "2% milk"], serving: "1 cup, 2%", calories: 122, protein: 8.1, carbohydrates: 12, fat: 4.8),
+        FoodReference(name: "Whole milk", keywords: ["whole milk"], serving: "1 cup", calories: 149, protein: 7.7, carbohydrates: 11.7, fat: 7.9),
+        FoodReference(name: "Cheddar cheese", keywords: ["cheddar", "cheese"], serving: "1 oz", calories: 113, protein: 7, carbohydrates: 0.4, fat: 9),
+        FoodReference(name: "Butter", keywords: ["butter"], serving: "1 tbsp", calories: 102, protein: 0.1, carbohydrates: 0, fat: 11.5),
+        FoodReference(name: "Peanut butter", keywords: ["peanut butter"], serving: "1 tbsp", calories: 94, protein: 3.6, carbohydrates: 3.2, fat: 8),
+        FoodReference(name: "Almonds", keywords: ["almond", "almonds"], serving: "1 oz", calories: 164, protein: 6, carbohydrates: 6, fat: 14),
+        FoodReference(name: "Black beans", keywords: ["black bean", "black beans"], serving: "1 cup cooked", calories: 227, protein: 15, carbohydrates: 41, fat: 0.9),
+        FoodReference(name: "Lentils", keywords: ["lentil", "lentils"], serving: "1 cup cooked", calories: 230, protein: 18, carbohydrates: 40, fat: 0.8),
+        FoodReference(name: "Chickpeas", keywords: ["chickpea", "chickpeas", "garbanzo"], serving: "1 cup cooked", calories: 269, protein: 14.5, carbohydrates: 45, fat: 4.2),
+        FoodReference(name: "Carrot", keywords: ["carrot", "carrots"], serving: "1 cup sliced", calories: 52, protein: 1.2, carbohydrates: 12, fat: 0.3),
+        FoodReference(name: "Tomato", keywords: ["tomato", "tomatoes"], serving: "1 medium", calories: 22, protein: 1.1, carbohydrates: 4.8, fat: 0.2),
+        FoodReference(name: "Cucumber", keywords: ["cucumber"], serving: "1 cup sliced", calories: 16, protein: 0.7, carbohydrates: 3.8, fat: 0.1),
+        FoodReference(name: "Lettuce", keywords: ["lettuce"], serving: "1 cup shredded", calories: 8, protein: 0.5, carbohydrates: 1.5, fat: 0.1),
+        FoodReference(name: "Spinach", keywords: ["spinach"], serving: "1 cup cooked", calories: 41, protein: 5.4, carbohydrates: 6.8, fat: 0.5),
+        FoodReference(name: "Onion", keywords: ["onion", "onions"], serving: "1 cup chopped", calories: 64, protein: 1.8, carbohydrates: 15, fat: 0.2),
+        FoodReference(name: "Corn", keywords: ["corn", "sweetcorn"], serving: "1 cup cooked", calories: 143, protein: 5, carbohydrates: 31, fat: 2.2),
+        FoodReference(name: "Green peas", keywords: ["green peas", "pea", "peas"], serving: "1 cup cooked", calories: 134, protein: 8.6, carbohydrates: 25, fat: 0.4),
+        FoodReference(name: "Mushrooms", keywords: ["mushroom", "mushrooms"], serving: "1 cup cooked", calories: 44, protein: 3, carbohydrates: 8, fat: 0.4),
+        FoodReference(name: "Bell pepper", keywords: ["bell pepper", "capsicum"], serving: "1 medium", calories: 30, protein: 1, carbohydrates: 7, fat: 0.3),
+        FoodReference(name: "Blueberries", keywords: ["blueberry", "blueberries"], serving: "1 cup", calories: 84, protein: 1.1, carbohydrates: 21, fat: 0.5),
+        FoodReference(name: "Watermelon", keywords: ["watermelon"], serving: "1 cup diced", calories: 46, protein: 0.9, carbohydrates: 11.5, fat: 0.2),
+        FoodReference(name: "Pineapple", keywords: ["pineapple"], serving: "1 cup", calories: 82, protein: 0.9, carbohydrates: 22, fat: 0.2),
+        FoodReference(name: "Pear", keywords: ["pear", "pears"], serving: "1 medium", calories: 101, protein: 0.6, carbohydrates: 27, fat: 0.2),
+        FoodReference(name: "Peach", keywords: ["peach", "peaches"], serving: "1 medium", calories: 59, protein: 1.4, carbohydrates: 14, fat: 0.4),
+        FoodReference(name: "Kiwi", keywords: ["kiwi", "kiwifruit"], serving: "1 medium", calories: 42, protein: 0.8, carbohydrates: 10, fat: 0.4),
+        FoodReference(name: "Olive oil", keywords: ["olive oil"], serving: "1 tbsp", calories: 119, protein: 0, carbohydrates: 0, fat: 13.5),
+        FoodReference(name: "Quinoa", keywords: ["quinoa"], serving: "1 cup cooked", calories: 222, protein: 8, carbohydrates: 39, fat: 3.6),
+        FoodReference(name: "Tofu", keywords: ["tofu"], serving: "100 g", calories: 144, protein: 17, carbohydrates: 3, fat: 9),
+        FoodReference(name: "Turkey breast", keywords: ["turkey breast", "turkey"], serving: "100 g cooked", calories: 135, protein: 30, carbohydrates: 0, fat: 1.6),
+        FoodReference(name: "Ground beef", keywords: ["ground beef", "minced beef"], serving: "100 g cooked", calories: 250, protein: 26, carbohydrates: 0, fat: 17),
+        FoodReference(name: "Pork chop", keywords: ["pork chop", "pork"], serving: "100 g cooked", calories: 231, protein: 26, carbohydrates: 0, fat: 14),
+        FoodReference(name: "Shrimp", keywords: ["shrimp", "prawn", "prawns"], serving: "100 g cooked", calories: 99, protein: 24, carbohydrates: 0.2, fat: 0.3),
+        FoodReference(name: "Egg whites", keywords: ["egg white", "egg whites"], serving: "1 large egg white", calories: 17, protein: 3.6, carbohydrates: 0.2, fat: 0),
+        FoodReference(name: "Cottage cheese", keywords: ["cottage cheese"], serving: "1 cup", calories: 206, protein: 28, carbohydrates: 8, fat: 9),
+        FoodReference(name: "Greek yogurt", keywords: ["greek yogurt", "greek yoghurt"], serving: "1 cup", calories: 100, protein: 17, carbohydrates: 6, fat: 0.7),
+        FoodReference(name: "Whole wheat bread", keywords: ["whole wheat bread", "wholemeal bread"], serving: "1 slice", calories: 81, protein: 4, carbohydrates: 14, fat: 1.2),
+        FoodReference(name: "Tortilla", keywords: ["tortilla"], serving: "1 medium tortilla", calories: 140, protein: 4, carbohydrates: 24, fat: 3.5),
+        FoodReference(name: "Bagel", keywords: ["bagel"], serving: "1 medium bagel", calories: 277, protein: 11, carbohydrates: 55, fat: 1.4),
+        FoodReference(name: "Granola", keywords: ["granola"], serving: "1/2 cup", calories: 210, protein: 6, carbohydrates: 30, fat: 8),
+        FoodReference(name: "Honey", keywords: ["honey"], serving: "1 tbsp", calories: 64, protein: 0, carbohydrates: 17, fat: 0),
+        FoodReference(name: "Brown rice", keywords: ["brown rice"], serving: "1 cup cooked", calories: 216, protein: 5, carbohydrates: 45, fat: 1.8),
+        FoodReference(name: "Sweet potato", keywords: ["sweet potato", "yam"], serving: "1 medium", calories: 103, protein: 2.3, carbohydrates: 24, fat: 0.1),
+        FoodReference(name: "Cauliflower", keywords: ["cauliflower"], serving: "1 cup cooked", calories: 29, protein: 2.3, carbohydrates: 5, fat: 0.6),
+        FoodReference(name: "Zucchini", keywords: ["zucchini", "courgette"], serving: "1 cup cooked", calories: 27, protein: 2, carbohydrates: 5, fat: 0.5),
+        FoodReference(name: "Pita bread", keywords: ["pita", "pita bread"], serving: "1 medium pita", calories: 170, protein: 6, carbohydrates: 35, fat: 1),
+        FoodReference(name: "Oat milk", keywords: ["oat milk"], serving: "1 cup", calories: 120, protein: 3, carbohydrates: 16, fat: 5),
+        FoodReference(name: "Soy milk", keywords: ["soy milk", "soya milk"], serving: "1 cup", calories: 100, protein: 7, carbohydrates: 8, fat: 4)
+    ]
+
+    static let references: [FoodReference] = {
+        var seenNames = Set<String>()
+        return (AdditionalFoodReferences.foods + baseReferences).filter { reference in
+            seenNames.insert(reference.name.lowercased()).inserted
+        }
+    }()
+
+    static func estimate(imageData: Data) throws -> FoodEstimate {
+        guard let source = CGImageSourceCreateWithData(imageData as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+            throw FoodEstimationError.invalidImage
+        }
+
+        let request = VNClassifyImageRequest()
+        try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+        let observations = request.results ?? []
+
+        for observation in observations {
+            let label = observation.identifier.lowercased()
+            if let reference = references.first(where: { item in
+                item.keywords.contains(where: { label.contains($0) })
+            }) {
+                return FoodEstimate(
+                    foodName: reference.name,
+                    servingDescription: reference.serving,
+                    caloriesPerServing: reference.calories,
+                    proteinPerServing: reference.protein,
+                    carbohydratesPerServing: reference.carbohydrates,
+                    fatPerServing: reference.fat,
+                    matchedLabel: observation.identifier,
+                    confidence: Double(observation.confidence),
+                    hasSpecificMatch: true
+                )
+            }
+        }
+
+        return FoodEstimate(
+            foodName: "Unidentified food",
+            servingDescription: "1 serving",
+            caloriesPerServing: 250,
+            proteinPerServing: 0,
+            carbohydratesPerServing: 0,
+            fatPerServing: 0,
+            matchedLabel: observations.first?.identifier,
+            confidence: Double(observations.first?.confidence ?? 0),
+            hasSpecificMatch: false
+        )
+    }
+}
+
+enum LocalFoodCatalog {
+    static func matches(for query: String) -> [FoodReference] {
+        let searchText = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !searchText.isEmpty else { return [] }
+
+        return LocalFoodEstimator.references
+            .filter { item in
+                item.name.localizedCaseInsensitiveContains(searchText) ||
+                item.keywords.contains { $0.localizedCaseInsensitiveContains(searchText) }
+            }
+            .sorted { first, second in
+                let firstExact = first.name.localizedCaseInsensitiveCompare(searchText) == .orderedSame
+                let secondExact = second.name.localizedCaseInsensitiveCompare(searchText) == .orderedSame
+                if firstExact != secondExact { return firstExact }
+                return first.name.localizedStandardCompare(second.name) == .orderedAscending
+            }
+    }
+
+    static func food(named name: String) -> FoodReference? {
+        let searchText = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return LocalFoodEstimator.references.first {
+            $0.name.localizedCaseInsensitiveCompare(searchText) == .orderedSame ||
+            $0.keywords.contains { $0.localizedCaseInsensitiveCompare(searchText) == .orderedSame }
+        }
+    }
+}
+
+private enum FoodEstimationError: Error {
+    case invalidImage
+}

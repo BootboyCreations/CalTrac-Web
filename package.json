@@ -1,0 +1,46 @@
+{
+  "name": "caltrac-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CalTrac desktop calorie and nutrition tracker for Windows",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "build:windows": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.caltrac.desktop",
+    "productName": "CalTrac",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "index.html",
+      "food-references.txt",
+      "food-estimator-references.txt",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "CalTrac-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CalTrac"
+    }
+  }
+}
