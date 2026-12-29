@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -6,6 +6,7 @@ const path = require('node:path');
 const HOST = '127.0.0.1';
 const PORT = 51347;
 const APP_ORIGIN = `http://${HOST}:${PORT}`;
+const INSTALLER_WORKFLOW_URL = 'https://github.com/BootboyCreations/CalTrac-Web/actions/workflows/windows-installer.yml';
 const APP_ROOT = path.resolve(__dirname);
 let mainWindow;
 let server;
@@ -85,6 +86,7 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
+      preload: path.join(__dirname, 'preload.cjs'),
       webSecurity: true
     }
   });
@@ -102,6 +104,11 @@ const hasSingleInstance = app.requestSingleInstanceLock();
 if (!hasSingleInstance) {
   app.quit();
 } else {
+  ipcMain.handle('open-installer-page', async (event) => {
+    if (event.sender !== mainWindow?.webContents) return false;
+    await shell.openExternal(INSTALLER_WORKFLOW_URL);
+    return true;
+  });
   app.setAppUserModelId('com.caltrac.desktop');
   app.on('second-instance', () => {
     if (!mainWindow) return;

@@ -233,6 +233,7 @@
         <button class="nav-button" type="button" data-screen="settings">Settings</button>
       </nav>
       <div class="local-badge"><span></span>Saved only in this browser</div>
+      <button class="secondary-button" id="desktopUpdateButton" type="button" hidden title="Open the latest Windows installer build; GitHub sign-in may be required">Get latest installer</button>
     </header>
 
     <section class="app-screen" id="todayScreen">
@@ -1088,6 +1089,15 @@
       } finally { event.target.value = ''; }
     });
 
+    if (window.caltracDesktop?.openInstallerPage) {
+      $('desktopUpdateButton').hidden = false;
+      $('desktopUpdateButton').addEventListener('click', async () => {
+        try {
+          await window.caltracDesktop.openInstallerPage();
+          showToast('Download the newest successful build, unzip it, then run the setup file.');
+        } catch (_) { showToast('Could not open the updates page.'); }
+      });
+    }
     document.querySelectorAll('[data-screen]').forEach((button) => button.addEventListener('click', () => switchScreen(button.dataset.screen)));
     document.addEventListener('click', (event) => {
       const screenLink = event.target.closest('[data-screen-link]');

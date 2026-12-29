@@ -6,7 +6,7 @@
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "build:windows": "electron-builder --win nsis --x64"
+    "build:windows": "electron-builder --win nsis --x64 --publish never"
   },
   "devDependencies": {
     "electron": "45.8.2",
@@ -20,6 +20,7 @@
     },
     "files": [
       "main.cjs",
+      "preload.cjs",
       "index.html",
       "food-references.txt",
       "food-estimator-references.txt",
