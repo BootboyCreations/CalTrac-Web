@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "CalTrac — Daily nutrition",
+  "short_name": "CalTrac",
+  "description": "Track daily nutrition and fasting privately in your browser.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090b0c",
+  "theme_color": "#101411",
+  "icons": [
+    {
+      "src": "./favicon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

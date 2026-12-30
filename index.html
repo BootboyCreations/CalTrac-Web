@@ -4,7 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101411">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="CalTrac">
   <title>CalTrac — Daily nutrition</title>
+  <link rel="manifest" href="./manifest.webmanifest">
   <style>
     :root {
       color-scheme: dark;
@@ -71,6 +74,7 @@
     }
     .field:focus, .date-control input:focus { border-color: #789c6b; box-shadow: 0 0 0 3px #8fbd7022; }
     .icon-button { width: 42px; display: grid; place-items: center; cursor: pointer; }
+    .icon-button:disabled { opacity: .45; cursor: not-allowed; }
     .date-control button:hover, .secondary-button:hover, .icon-button:hover { background: #29332b; }
     .summary { display: grid; grid-template-columns: 1.45fr repeat(3, 1fr); gap: 14px; margin-bottom: 20px; }
     .metric { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 21px; min-height: 137px; }
@@ -127,7 +131,7 @@
     .row-actions { display: flex; gap: 6px; opacity: 1; }
     .tiny-button { cursor: pointer; color: var(--muted); background: transparent; border: 0; padding: 5px 7px; border-radius: 7px; font-size: 12px; }
     .tiny-button:hover { background: #313b33; color: var(--text); }
-    .row-actions .tiny-button { color: var(--text); background: var(--panel-raised); border: 1px solid var(--line); padding: 5px 9px; font-weight: 650; }
+    .row-actions .tiny-button { min-height: 44px; color: var(--text); background: var(--panel-raised); border: 1px solid var(--line); padding: 8px 10px; font-weight: 650; }
     .row-actions .tiny-button:hover { background: #313b33; }
     .row-actions .tiny-button:focus-visible { outline: 2px solid var(--green-strong); outline-offset: 2px; }
     .row-actions .tiny-button.delete { color: var(--danger); border-color: #71413d; }
@@ -143,6 +147,7 @@
     .primary-button, .secondary-button { min-height: 44px; border-radius: 11px; padding: 9px 15px; font-weight: 700; cursor: pointer; }
     .primary-button { flex: 1; border: 1px solid var(--green); color: #152013; background: var(--green); }
     .primary-button:hover { background: #bce89f; }
+    .primary-button:disabled { cursor: not-allowed; opacity: .55; filter: saturate(.55); }
     .secondary-button { border: 1px solid var(--line); background: #1c241e; color: var(--text); }
     .suggestions { position: absolute; z-index: 5; top: calc(100% + 5px); left: 0; right: 0; background: #222b24; border: 1px solid #3a473c; border-radius: 12px; padding: 5px; box-shadow: 0 16px 32px #0008; max-height: 230px; overflow: auto; }
     .suggestion-wrap { position: relative; }
@@ -158,10 +163,12 @@
     .week-day { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; border: 0; padding: 0; cursor: pointer; background: transparent; color: var(--muted); }
     .bar-area { height: 92px; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
     .bar { width: min(25px, 72%); min-height: 3px; border-radius: 7px 7px 3px 3px; background: #526c4b; transition: height .2s ease, background .2s ease; }
+    .bar.zero { min-height: 0; }
     .week-day.selected .bar, .week-day:hover .bar { background: var(--green); }
     .week-day.selected span:last-child { color: var(--green); }
     .week-day span:last-child { font-size: 10px; }
     .week-legend { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; margin-top: 9px; }
+    .week-empty { color: var(--muted); text-align: center; font-size: 12px; padding: 8px 8px 2px; }
     .data-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .data-actions button { flex: 1; min-width: 125px; }
     .footer-note { margin-top: 18px; color: var(--muted); font-size: 11px; text-align: center; }
@@ -181,7 +188,7 @@
     .screen-heading { margin: 0 0 18px; }
     .screen-heading h1 { margin-bottom: 5px; }
     .history-grid, .settings-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr); gap: 16px; align-items: start; }
-    .history-chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; align-items: end; height: 220px; padding: 15px 4px 0; border-bottom: 1px solid var(--line); }
+    .history-chart { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; align-items: end; height: 220px; padding: 15px 4px 0; border-bottom: 1px solid var(--line); }
     .history-day { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 7px; min-width: 0; color: var(--muted); background: transparent; border: 0; padding: 0 2px; cursor: pointer; }
     .history-day .bar-area { height: 175px; align-items: flex-end; }
     .history-day .bar { width: min(36px, 78%); }
@@ -190,6 +197,11 @@
     .history-day .day-name { font-size: 11px; }
     .history-controls { display: flex; align-items: center; gap: 8px; }
     .history-controls input { max-width: 170px; }
+    .history-range-control { display: flex; justify-content: flex-end; gap: 6px; margin: -4px 0 12px; }
+    .history-range-control .range-button { min-height: 34px; padding: 5px 10px; font-size: 12px; }
+    .history-range-control .range-button[aria-pressed="true"] { color: var(--text); border-color: var(--green); box-shadow: inset 0 0 0 1px var(--green); }
+    .history-chart-scroll { overflow-x: auto; }
+    .history-goal-marker { position: absolute; z-index: 2; right: 4px; left: 4px; bottom: calc(22px + var(--goal-marker-height, 0px)); border-top: 1px dashed var(--orange); opacity: .75; pointer-events: none; }
     .history-totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
     .history-total { padding: 13px; border-radius: 13px; background: var(--panel-raised); }
     .history-total small { display: block; color: var(--muted); font-size: 11px; }
@@ -211,8 +223,15 @@
     .photo-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 13px; }
     .photo-actions button { flex: 1; }
     .photo-status { min-height: 22px; color: var(--muted); font-size: 13px; margin-top: 10px; }
+    .photo-progress { height: 4px; margin-top: 8px; overflow: hidden; border-radius: 99px; background: var(--line); }
+    .photo-progress span { display: block; width: 34%; height: 100%; border-radius: inherit; background: var(--green); animation: photo-progress 1.2s ease-in-out infinite alternate; }
+    @keyframes photo-progress { from { transform: translateX(-110%); } to { transform: translateX(310%); } }
     .photo-match { padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-raised); margin-bottom: 14px; }
     .photo-match strong { display: block; margin-bottom: 3px; }
+    .photo-candidates { display: grid; gap: 6px; margin-top: 12px; }
+    .photo-candidate { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); background: var(--panel); text-align: left; }
+    .photo-candidate[aria-pressed="true"] { border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+    .photo-candidate small { color: var(--muted); white-space: nowrap; }
     .settings-section + .settings-section { margin-top: 16px; }
     .settings-section h2 { margin: 0 0 6px; font-size: 18px; }
     .settings-section p { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
@@ -255,6 +274,8 @@
       .topbar-actions { order: 2; margin-left: auto; }
       .app-nav { order: 3; width: 100%; justify-content: center; flex-wrap: wrap; }
       .history-grid, .settings-grid, .photo-layout { grid-template-columns: 1fr; }
+      .history-chart[data-range="14"] { min-width: 560px; }
+      .history-chart[data-range="30"] { min-width: 840px; }
       .summary { grid-template-columns: repeat(2, 1fr); }
       .workspace { grid-template-columns: 1fr; }
       .workspace aside { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -281,9 +302,14 @@
       .row-actions { opacity: 1; }
       .date-control { width: 100%; }
       .date-control input { flex: 1; }
+      #historyScreen > .panel > .panel-title { align-items: stretch; flex-direction: column; gap: 12px; }
+      .history-controls { width: 100%; min-width: 0; }
+      .history-controls input { flex: 1 1 0; width: 0; min-width: 0; max-width: none; }
+      .history-controls #historyToday { padding-right: 8px; padding-left: 8px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .app-screen, button, input, select { transition: none; }
+      .photo-progress span { animation: none; width: 100%; }
     }
   </style>
     <link rel="icon" type="image/png" href="favicon.png">
@@ -391,8 +417,8 @@
             <div class="form-grid">
               <div class="wide suggestion-wrap">
                 <label for="foodName">Food name</label>
-                <input class="field" id="foodName" name="foodName" placeholder="Search foods or type your own" required>
-                <div class="suggestions" id="suggestions" hidden></div>
+                <input class="field" id="foodName" name="foodName" placeholder="Search foods or type your own" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="suggestions" required>
+                <div class="suggestions" id="suggestions" role="listbox" aria-label="Food suggestions" hidden></div>
               </div>
               <div>
                 <label for="meal">Meal</label>
@@ -420,6 +446,7 @@
         <section class="panel" aria-labelledby="weekTitle">
           <div class="panel-title"><div><h2 id="weekTitle">Recent days</h2><div class="muted" style="font-size:12px;margin-top:3px">Calories by day</div></div></div>
           <div class="week-chart" id="weekChart" aria-label="Calorie history for the last seven days"></div>
+          <div class="week-empty" id="weekChartEmpty" hidden>No food entries in these seven days yet.</div>
           <div class="week-legend"><span>Selected day</span><span id="weekGoalLabel">Goal: 2,000 kcal</span></div>
         </section>
 
@@ -432,10 +459,10 @@
     </section>
 
     <section class="app-screen" id="historyScreen" hidden>
-      <div class="screen-heading"><div class="eyebrow">Your progress</div><h1>Food history</h1><p class="subhead">Review a day, compare the past week, and edit any logged meal.</p></div>
+      <div class="screen-heading"><div class="eyebrow">Your progress</div><h1>Food history</h1><p class="subhead">Review a day, compare 7, 14, or 30 days, and edit any logged meal.</p></div>
       <section class="panel" style="margin-bottom:16px">
         <div class="panel-title">
-          <div><h2>Calories over 7 days</h2><div class="muted" id="historyRange" style="font-size:12px;margin-top:3px"></div></div>
+          <div><h2 id="historyChartTitle">Calories over 7 days</h2><div class="muted" id="historyRange" style="font-size:12px;margin-top:3px"></div></div>
           <div class="history-controls">
             <button class="icon-button secondary-button" id="historyPrev" type="button" aria-label="Previous day">‹</button>
             <input class="field" id="historyDate" type="date" aria-label="Choose history date">
@@ -443,7 +470,12 @@
             <button class="secondary-button" id="historyToday" type="button">Today</button>
           </div>
         </div>
-        <div class="history-chart" id="historyChart" aria-label="Seven day calorie chart"></div>
+        <div class="history-range-control" role="group" aria-label="History chart range">
+          <button class="secondary-button range-button" type="button" data-history-range="7" aria-pressed="true">7 days</button>
+          <button class="secondary-button range-button" type="button" data-history-range="14" aria-pressed="false">14 days</button>
+          <button class="secondary-button range-button" type="button" data-history-range="30" aria-pressed="false">30 days</button>
+        </div>
+        <div class="history-chart-scroll" id="historyChartScroll"><div class="history-chart" id="historyChart" role="group" aria-label="Calorie history for the past 7 days with daily goal marker"></div></div>
         <div class="week-legend"><span>Selected day</span><span id="historyGoalLabel">Goal: 2,000 kcal</span></div>
       </section>
       <div class="history-grid">
@@ -475,7 +507,8 @@
           </div>
           <video id="cameraVideo" class="photo-preview" autoplay playsinline hidden style="margin-top:12px"></video>
           <div class="photo-actions" id="cameraActions" hidden><button class="primary-button" id="capturePhoto" type="button">Capture photo</button><button class="secondary-button" id="stopCamera" type="button">Cancel camera</button></div>
-          <div class="photo-status" id="photoStatus" role="status" aria-live="polite">Photos stay on this PC. The image classifier downloads on first use; the photo itself is not sent anywhere.</div>
+          <div class="photo-status" id="photoStatus" role="status" aria-live="polite" aria-busy="false">Photos stay on this PC. The image classifier downloads on first use; the photo itself is not sent anywhere.</div>
+          <div class="photo-progress" id="photoProgress" hidden role="progressbar" aria-label="Preparing the local photo model" aria-valuetext="Waiting for a photo analysis"><span></span></div>
         </section>
         <section class="panel" id="estimatePanel" hidden>
           <div class="panel-title"><div><h2>Review estimate</h2><div class="muted" style="font-size:12px;margin-top:3px">All values can be changed before adding.</div></div></div>
@@ -565,7 +598,10 @@
         </section>
         <section class="panel settings-section">
           <h2>Privacy & data</h2><p>Food logs, preferences, and the fasting schedule stay in this browser on this PC. They are not synced to your iPhone.</p>
-          <p class="body-copy">Photo classification runs locally in the browser after its model files are downloaded. Photos and food logs are never uploaded; the model is fetched from a public CDN the first time you use photo estimation.</p>
+          <p class="body-copy">Photo classification runs locally in the browser after its model files are downloaded. Photos and food logs are never uploaded; TensorFlow.js, MobileNet, and the model are fetched from public CDNs on first use and cached for offline reuse when browser storage permits.</p>
+          <div class="data-actions" style="margin:12px 0 6px"><button class="secondary-button" id="installApp" type="button" hidden>Install CalTrac</button></div>
+          <p class="body-copy" id="installStatus" role="status" aria-live="polite">On iPhone or iPad, use Share → Add to Home Screen to install.</p>
+          <p class="body-copy" id="offlineStatus" role="status" aria-live="polite">Checking offline support…</p>
           <div class="body-copy" id="privacyEntryCount" style="margin:12px 0">0 entries stored</div>
           <div class="data-actions">
             <button class="secondary-button" id="exportCsv" type="button">Export CSV</button>
@@ -619,6 +655,7 @@
     const $ = (id) => document.getElementById(id);
     const defaultPreferences = { calorieGoal: 2000, proteinGoal: 0, carbsGoal: 0, fatGoal: 0, trackedMacros: ['protein', 'carbs', 'fat'], darkThemeEnabled: true, backgroundColor: '#171a1d', backgroundTexture: 'grate' };
     const backgroundTextureOptions = ['grate', 'brushed', 'diagonal', 'crosshatch', 'carbon'];
+    const photoMatchConfidenceThreshold = 0.15;
     const defaultFastingSchedule = { isEnabled: false, showOnDashboard: true, eatingWindowStartMinutes: 720, fastingHours: 16, eatingWindowHours: 8, repeatWeekdays: [1, 2, 3, 4, 5, 6, 7] };
     let entries = loadJSON(ENTRY_KEY, []);
     let preferences = Object.assign({}, defaultPreferences, loadJSON(PREF_KEY, {}));
@@ -629,12 +666,15 @@
     if (Array.isArray(cachedCatalog) && cachedCatalog.length) catalog = cachedCatalog;
     let selectedDate = localDateKey(new Date());
     let historyDate = localDateKey(new Date());
+    let historyRangeDays = 7;
     let editingId = null;
+    let activeSuggestionIndex = -1;
     let activeScreen = 'today';
     let selectedPhotoURL = null;
     let cameraStream = null;
     let foodClassifier = null;
     let classifierLoadPromise = null;
+    let deferredInstallPrompt = null;
     let toastTimer;
 
     function loadJSON(key, fallback) {
@@ -731,7 +771,10 @@
     }
     function render() {
       const today = localDateKey(new Date());
+      if (selectedDate > today) selectedDate = today;
+      $('selectedDate').max = today;
       $('selectedDate').value = selectedDate;
+      $('nextDay').disabled = selectedDate >= today;
       $('greeting').textContent = selectedDate === today ? 'Your day, in balance.' : formatDate(selectedDate, { weekday: 'long', month: 'long', day: 'numeric' });
       $('logSubtitle').textContent = selectedDate === today ? 'Your meals for today' : `Meals logged on ${formatDate(selectedDate, { month: 'short', day: 'numeric', year: 'numeric' })}`;
       const list = dayEntries();
@@ -810,11 +853,13 @@
       const values = keys.map((key) => totals(dayEntries(key)).calories);
       const max = Math.max(number(preferences.calorieGoal) || 2000, ...values, 1);
       $('weekChart').innerHTML = keys.map((key, index) => {
-        const height = values[index] === 0 ? 3 : Math.max(6, values[index] / max * 92);
+        const height = values[index] === 0 ? 0 : Math.max(6, values[index] / max * 92);
         const day = formatDate(key, { weekday: 'narrow' });
-        return `<button type="button" class="week-day ${key === selectedDate ? 'selected' : ''}" data-day="${key}" aria-label="${escapeHTML(formatDate(key, { weekday: 'long', month: 'long', day: 'numeric' }))}: ${pretty(values[index])} calories"><span class="bar-area"><i class="bar" style="height:${height}px"></i></span><span>${escapeHTML(day)}</span></button>`;
+        const barClass = values[index] === 0 ? 'bar zero' : 'bar';
+        return `<button type="button" class="week-day ${key === selectedDate ? 'selected' : ''}" data-day="${key}" aria-label="${escapeHTML(formatDate(key, { weekday: 'long', month: 'long', day: 'numeric' }))}: ${pretty(values[index])} calories"><span class="bar-area"><i class="${barClass}" style="height:${height}px"></i></span><span>${escapeHTML(day)}</span></button>`;
       }).join('');
       $('weekGoalLabel').textContent = `Goal: ${pretty(number(preferences.calorieGoal) || 2000)} kcal`;
+      $('weekChartEmpty').hidden = values.some((value) => value > 0);
     }
     function renderHistory() {
       const today = localDateKey(new Date());
@@ -823,15 +868,24 @@
       $('historyDate').max = today;
       $('historyToday').disabled = historyDate === today;
       $('historyNext').disabled = historyDate >= today;
-      const keys = Array.from({ length: 7 }, (_, index) => shiftDate(historyDate, index - 6));
+      const keys = Array.from({ length: historyRangeDays }, (_, index) => shiftDate(historyDate, index - historyRangeDays + 1));
       const values = keys.map((key) => totals(dayEntries(key)).calories);
-      const max = Math.max(number(preferences.calorieGoal) || 2000, ...values, 1);
-      $('historyChart').innerHTML = keys.map((key, index) => {
-        const height = values[index] === 0 ? 3 : Math.max(6, values[index] / max * 175);
+      const chartGoal = Math.max(1, number(preferences.calorieGoal) || 2000);
+      const max = Math.max(chartGoal, ...values, 1);
+      const chart = $('historyChart');
+      chart.dataset.range = String(historyRangeDays);
+      $('historyChartTitle').textContent = `Calories over ${historyRangeDays} days`;
+      chart.setAttribute('aria-label', `Calorie history for the past ${historyRangeDays} days with daily goal marker`);
+      chart.style.gridTemplateColumns = `repeat(${historyRangeDays}, minmax(0, 1fr))`;
+      chart.style.setProperty('--goal-marker-height', `${Math.min(175, chartGoal / max * 175)}px`);
+      document.querySelectorAll('[data-history-range]').forEach((button) => button.setAttribute('aria-pressed', String(Number(button.dataset.historyRange) === historyRangeDays)));
+      chart.innerHTML = '<div class="history-goal-marker" aria-hidden="true"></div>' + keys.map((key, index) => {
+        const height = values[index] === 0 ? 0 : Math.max(6, values[index] / max * 175);
         const label = formatDate(key, { weekday: 'narrow' });
-        return `<button type="button" class="history-day ${key === historyDate ? 'selected' : ''}" data-history-day="${key}" aria-label="${escapeHTML(formatDate(key, { weekday: 'long', month: 'long', day: 'numeric' }))}: ${pretty(values[index])} calories"><span class="day-calories">${values[index] ? pretty(values[index]) : ''}</span><span class="bar-area"><i class="bar" style="height:${height}px"></i></span><span class="day-name">${escapeHTML(label)}</span></button>`;
+        const barClass = values[index] === 0 ? 'bar zero' : 'bar';
+        return `<button type="button" class="history-day ${key === historyDate ? 'selected' : ''}" data-history-day="${key}" aria-label="${escapeHTML(formatDate(key, { weekday: 'long', month: 'long', day: 'numeric' }))}: ${pretty(values[index])} calories"><span class="day-calories">${values[index] ? pretty(values[index]) : ''}</span><span class="bar-area"><i class="${barClass}" style="height:${height}px"></i></span><span class="day-name">${escapeHTML(label)}</span></button>`;
       }).join('');
-      $('historyRange').textContent = `${formatDate(keys[0], { month: 'short', day: 'numeric' })} – ${formatDate(keys[6], { month: 'short', day: 'numeric', year: 'numeric' })}`;
+      $('historyRange').textContent = `${formatDate(keys[0], { month: 'short', day: 'numeric' })} – ${formatDate(keys[keys.length - 1], { month: 'short', day: 'numeric', year: 'numeric' })}`;
       $('historyGoalLabel').textContent = `Goal: ${pretty(number(preferences.calorieGoal) || 2000)} kcal`;
       const list = dayEntries(historyDate);
       const sum = totals(list);
@@ -931,6 +985,7 @@
       if (!allowed.includes(screen)) return;
       const screenChanged = activeScreen !== screen;
       activeScreen = screen;
+      if (screenChanged) $('historyChartScroll').scrollLeft = 0;
       allowed.forEach((name) => {
         const section = $(`${name}Screen`);
         section.hidden = name !== screen;
@@ -957,6 +1012,28 @@
       $('carbsGoal').value = number(preferences.carbsGoal) || '';
       $('fatGoal').value = number(preferences.fatGoal) || '';
     }
+    function updateSuggestionAccessibility() {
+      const input = $('foodName');
+      const box = $('suggestions');
+      const options = Array.from(box.querySelectorAll('[data-suggestion]'));
+      input.setAttribute('aria-expanded', String(!box.hidden && options.length > 0));
+      options.forEach((option, index) => option.setAttribute('aria-selected', String(index === activeSuggestionIndex)));
+      const activeOption = !box.hidden ? options[activeSuggestionIndex] : null;
+      if (activeOption) input.setAttribute('aria-activedescendant', activeOption.id);
+      else input.removeAttribute('aria-activedescendant');
+    }
+    function hideSuggestions() {
+      $('suggestions').hidden = true;
+      activeSuggestionIndex = -1;
+      updateSuggestionAccessibility();
+    }
+    function setActiveSuggestion(index) {
+      const options = Array.from($('suggestions').querySelectorAll('[data-suggestion]'));
+      if (!options.length) return;
+      activeSuggestionIndex = ((index % options.length) + options.length) % options.length;
+      updateSuggestionAccessibility();
+      options[activeSuggestionIndex].scrollIntoView({ block: 'nearest' });
+    }
     function clearForm() {
       editingId = null;
       $('foodForm').reset();
@@ -965,7 +1042,7 @@
       $('submitFood').textContent = 'Add to log';
       $('cancelEdit').hidden = true;
       $('formHint').textContent = 'Per serving';
-      $('suggestions').hidden = true;
+      hideSuggestions();
     }
     function chooseFood(food) {
       $('foodName').value = food.name;
@@ -974,22 +1051,24 @@
       $('protein').value = food.protein;
       $('carbs').value = food.carbs;
       $('fat').value = food.fat;
-      $('suggestions').hidden = true;
+      hideSuggestions();
       $('calories').focus();
     }
     function renderSuggestions(query) {
       const box = $('suggestions');
       const text = query.trim().toLocaleLowerCase();
-      if (text.length < 2) { box.hidden = true; return; }
+      if (text.length < 2) { hideSuggestions(); return; }
       const results = catalog.filter((food) => food.name.toLocaleLowerCase().includes(text)).sort((a, b) => {
         const aExact = a.name.toLocaleLowerCase() === text ? 0 : a.name.toLocaleLowerCase().startsWith(text) ? 1 : 2;
         const bExact = b.name.toLocaleLowerCase() === text ? 0 : b.name.toLocaleLowerCase().startsWith(text) ? 1 : 2;
         return aExact - bExact || a.name.localeCompare(b.name);
       }).slice(0, 7);
-      if (!results.length) { box.hidden = true; return; }
-      box.innerHTML = results.map((food, index) => `<button type="button" class="suggestion" data-suggestion="${index}"><span>${escapeHTML(food.name)}</span><small>${pretty(food.calories)} kcal · ${escapeHTML(food.serving)}</small></button>`).join('');
+      if (!results.length) { hideSuggestions(); return; }
+      box.innerHTML = results.map((food, index) => `<button type="button" role="option" tabindex="-1" id="foodSuggestion-${index}" aria-selected="false" class="suggestion" data-suggestion="${index}"><span>${escapeHTML(food.name)}</span><small>${pretty(food.calories)} kcal · ${escapeHTML(food.serving)}</small></button>`).join('');
       box._results = results;
+      activeSuggestionIndex = -1;
       box.hidden = false;
+      updateSuggestionAccessibility();
     }
     function editEntry(id) {
       const item = entries.find((entry) => entry.id === id);
@@ -1021,6 +1100,8 @@
       $('photoEmpty').hidden = true;
       $('analyzePhoto').disabled = false;
       $('estimatePanel').hidden = true;
+      $('photoProgress').hidden = true;
+      $('photoStatus').setAttribute('aria-busy', 'false');
       $('photoStatus').textContent = 'Photo is ready for local analysis. It is not uploaded.';
     }
     function stopCamera() {
@@ -1064,7 +1145,8 @@
       }
       return classifierLoadPromise;
     }
-    function matchPhotoPrediction(predictions) {
+    function matchPhotoPredictions(predictions) {
+      const matches = [];
       for (const prediction of predictions) {
         const label = prediction.className.toLocaleLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
         let match = null;
@@ -1078,43 +1160,78 @@
             }
           });
         });
-        if (match) return { food: match, prediction };
+        if (match && !matches.some((candidate) => candidate.food.name === match.name)) matches.push({ food: match, prediction });
       }
-      return { food: null, prediction: predictions[0] || null };
+      return matches.slice(0, 3);
     }
-    function showPhotoEstimate(food, prediction) {
-      const identified = Boolean(food);
-      const confidence = prediction ? Math.round(prediction.probability * 100) : 0;
-      $('photoMatch').innerHTML = identified
-        ? `<strong>Possible match: ${escapeHTML(food.name)}</strong><span class="muted">Image match: ${confidence}% · this is not nutrition accuracy.</span>`
-        : `<strong>No specific food match</strong><span class="muted">${prediction ? `Top image label: ${escapeHTML(prediction.className)} (${confidence}%). ` : ''}Enter the food and nutrition values that best match your meal.</span>`;
-      $('estimateName').value = food ? food.name : 'Unidentified food';
-      $('estimateServing').value = food ? food.serving : '1 serving';
+    function fillPhotoEstimate(food) {
+      $('estimateName').value = food.name;
+      $('estimateServing').value = food.serving;
       $('estimateServings').value = '1';
-      $('estimateCalories').value = food ? food.calories : 250;
-      $('estimateProtein').value = food ? food.protein : 0;
-      $('estimateCarbs').value = food ? food.carbs : 0;
-      $('estimateFat').value = food ? food.fat : 0;
+      $('estimateCalories').value = food.calories;
+      $('estimateProtein').value = food.protein;
+      $('estimateCarbs').value = food.carbs;
+      $('estimateFat').value = food.fat;
       $('estimateMeal').value = $('meal').value || 'Lunch';
+    }
+    function showPhotoEstimate(candidates, predictions) {
+      const best = candidates[0] || null;
+      const prediction = best?.prediction || predictions[0] || null;
+      const confidence = prediction ? Math.round(prediction.probability * 100) : 0;
+      const reliableMatch = Boolean(best && prediction.probability >= photoMatchConfidenceThreshold);
+      const candidateList = candidates.length
+        ? `<div class="photo-candidates" role="group" aria-label="Possible food matches">${candidates.map(({ food, prediction: itemPrediction }, index) => `<button class="photo-candidate" type="button" data-photo-candidate="${index}" aria-pressed="${reliableMatch && index === 0}"><strong>${escapeHTML(food.name)}</strong><small>${Math.round(itemPrediction.probability * 100)}% image match</small></button>`).join('')}</div>`
+        : '';
+      const imageLabels = predictions.slice(0, 3).map((item) => `${escapeHTML(item.className)} (${Math.round(item.probability * 100)}%)`).join(' · ');
+      const detail = reliableMatch
+        ? `Image match: ${confidence}% · this is not nutrition accuracy. Review every value.`
+        : best
+          ? `Low confidence (${confidence}%). Nutrition values were left blank; choose one of the matches above or enter them manually.`
+          : prediction
+            ? 'No catalog match was found. Nutrition values were left blank; enter them manually.'
+            : 'No image labels were returned. Enter the food and nutrition values manually.';
+      $('photoMatch').innerHTML = `<strong>${reliableMatch ? `Possible match: ${escapeHTML(best.food.name)}` : best ? 'Low-confidence possible matches' : 'No specific food match'}</strong><span class="muted">${detail}</span>${candidateList}${!best && imageLabels ? `<span class="muted" style="display:block;margin-top:8px">Top image labels: ${imageLabels}</span>` : ''}`;
+      $('photoMatch')._candidates = candidates;
+      if (reliableMatch) fillPhotoEstimate(best.food);
+      else {
+        $('estimateName').value = '';
+        $('estimateServing').value = '';
+        $('estimateServings').value = '1';
+        $('estimateCalories').value = '';
+        $('estimateProtein').value = '';
+        $('estimateCarbs').value = '';
+        $('estimateFat').value = '';
+        $('estimateMeal').value = $('meal').value || 'Lunch';
+      }
       $('estimatePanel').hidden = false;
       applyPreferencesToUI();
     }
     async function analyzePhoto() {
       if (!selectedPhotoURL) return;
       $('analyzePhoto').disabled = true;
-      $('photoStatus').textContent = 'Loading the image model for local analysis…';
+      $('photoStatus').setAttribute('aria-busy', 'true');
+      $('photoProgress').hidden = false;
+      $('photoProgress').setAttribute('aria-label', 'Loading local photo model');
+      $('photoProgress').setAttribute('aria-valuetext', 'Loading the image classifier. First use may take a few seconds.');
+      $('photoStatus').textContent = 'Loading the image model for local analysis. First use may take a few seconds…';
       try {
         const classifier = await loadFoodClassifier();
         const image = $('photoPreview');
         if (!image.complete) await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; });
+        $('photoProgress').setAttribute('aria-label', 'Analyzing photo');
+        $('photoProgress').setAttribute('aria-valuetext', 'The model is classifying the selected photo on this device.');
         $('photoStatus').textContent = 'Analyzing the image in this browser…';
         const predictions = await classifier.classify(image, 5);
-        const result = matchPhotoPrediction(predictions);
-        showPhotoEstimate(result.food, result.prediction);
+        const candidates = matchPhotoPredictions(predictions);
+        showPhotoEstimate(candidates, predictions);
         $('photoStatus').textContent = 'Estimate ready. Correct the food and serving details before adding it to your log.';
       } catch (error) {
         $('photoStatus').textContent = `${error.message || 'Could not analyze this image.'} You can still add the food manually from Today.`;
-      } finally { $('analyzePhoto').disabled = !selectedPhotoURL; }
+      } finally {
+        $('photoStatus').setAttribute('aria-busy', 'false');
+        $('photoProgress').hidden = true;
+        $('analyzePhoto').disabled = !selectedPhotoURL;
+      }
     }
     function addPhotoEstimate(event) {
       event.preventDefault();
@@ -1155,12 +1272,32 @@
     $('selectedDate').value = selectedDate;
     $('foodName').addEventListener('input', (event) => renderSuggestions(event.target.value));
     $('foodName').addEventListener('focus', (event) => renderSuggestions(event.target.value));
+    $('foodName').addEventListener('keydown', (event) => {
+      const box = $('suggestions');
+      const options = box.querySelectorAll('[data-suggestion]');
+      if (event.key === 'Escape' && !box.hidden) {
+        event.preventDefault();
+        hideSuggestions();
+        return;
+      }
+      if (box.hidden || !options.length) return;
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        setActiveSuggestion(activeSuggestionIndex + 1);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        setActiveSuggestion(activeSuggestionIndex < 0 ? options.length - 1 : activeSuggestionIndex - 1);
+      } else if (event.key === 'Enter' && activeSuggestionIndex >= 0) {
+        event.preventDefault();
+        chooseFood(box._results[activeSuggestionIndex]);
+      }
+    });
     $('suggestions').addEventListener('click', (event) => {
       const button = event.target.closest('[data-suggestion]');
       if (button) chooseFood($('suggestions')._results[Number(button.dataset.suggestion)]);
     });
     document.addEventListener('click', (event) => {
-      if (!event.target.closest('.suggestion-wrap')) $('suggestions').hidden = true;
+      if (!event.target.closest('.suggestion-wrap')) hideSuggestions();
     });
     $('foodForm').addEventListener('submit', (event) => {
       event.preventDefault();
@@ -1210,9 +1347,20 @@
       }
     });
     $('cancelEdit').addEventListener('click', clearForm);
-    $('selectedDate').addEventListener('change', () => { if ($('selectedDate').value) { selectedDate = $('selectedDate').value; clearForm(); render(); } });
+    $('selectedDate').addEventListener('change', () => {
+      const chosenDate = $('selectedDate').value;
+      if (!chosenDate || chosenDate > localDateKey(new Date())) { $('selectedDate').value = selectedDate; return; }
+      selectedDate = chosenDate;
+      clearForm();
+      render();
+    });
     $('previousDay').addEventListener('click', () => { selectedDate = shiftDate(selectedDate, -1); clearForm(); render(); });
-    $('nextDay').addEventListener('click', () => { selectedDate = shiftDate(selectedDate, 1); clearForm(); render(); });
+    $('nextDay').addEventListener('click', () => {
+      if (selectedDate >= localDateKey(new Date())) return;
+      selectedDate = shiftDate(selectedDate, 1);
+      clearForm();
+      render();
+    });
     $('todayButton').addEventListener('click', () => { selectedDate = localDateKey(new Date()); clearForm(); render(); });
     $('weekChart').addEventListener('click', (event) => {
       const button = event.target.closest('[data-day]');
@@ -1307,8 +1455,13 @@
       }
       const historyDay = event.target.closest('[data-history-day]');
       if (historyDay) { historyDate = historyDay.dataset.historyDay; renderHistory(); }
-      if (!event.target.closest('.suggestion-wrap')) $('suggestions').hidden = true;
+      if (!event.target.closest('.suggestion-wrap')) hideSuggestions();
     });
+    document.querySelectorAll('[data-history-range]').forEach((button) => button.addEventListener('click', () => {
+      historyRangeDays = Number(button.dataset.historyRange);
+      $('historyChartScroll').scrollLeft = 0;
+      renderHistory();
+    }));
     $('historyDate').addEventListener('change', () => { if ($('historyDate').value) { historyDate = $('historyDate').value; renderHistory(); } });
     $('historyPrev').addEventListener('click', () => { historyDate = shiftDate(historyDate, -1); renderHistory(); });
     $('historyNext').addEventListener('click', () => {
@@ -1394,6 +1547,14 @@
     });
     $('stopCamera').addEventListener('click', () => { stopCamera(); $('photoStatus').textContent = 'Camera closed.'; });
     $('analyzePhoto').addEventListener('click', analyzePhoto);
+    $('photoMatch').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-photo-candidate]');
+      const candidate = $('photoMatch')._candidates?.[Number(button?.dataset.photoCandidate)];
+      if (!button || !candidate) return;
+      fillPhotoEstimate(candidate.food);
+      $('photoMatch').querySelectorAll('[data-photo-candidate]').forEach((option) => option.setAttribute('aria-pressed', String(option === button)));
+      $('photoStatus').textContent = `Catalog values filled for ${candidate.food.name}. Review all values before adding.`;
+    });
     $('photoForm').addEventListener('submit', addPhotoEstimate);
     $('deleteAllData').addEventListener('click', () => {
       if (!confirm('Permanently delete all food logs and tracking preferences stored in this browser? This cannot be undone.')) return;
@@ -1411,6 +1572,41 @@
       showToast('Local data deleted');
     });
     window.addEventListener('beforeunload', stopCamera);
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      $('installApp').hidden = false;
+    });
+    $('installApp').addEventListener('click', async () => {
+      if (!deferredInstallPrompt) {
+        $('installStatus').textContent = 'On iPhone or iPad, use Share → Add to Home Screen to install.';
+        return;
+      }
+      const promptEvent = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      try {
+        await promptEvent.prompt();
+        const { outcome } = await promptEvent.userChoice;
+        $('installStatus').textContent = outcome === 'accepted' ? 'CalTrac is being installed.' : 'Installation was dismissed. You can try again from the browser menu.';
+      } catch (_) {
+        $('installStatus').textContent = 'Installation could not start. Try the browser menu instead.';
+      } finally { $('installApp').hidden = true; }
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      $('installApp').hidden = true;
+      $('installStatus').textContent = 'CalTrac is installed and ready to use offline.';
+    });
+    if (!('serviceWorker' in navigator)) {
+      $('offlineStatus').textContent = 'This browser does not support offline app caching.';
+    } else if (!window.isSecureContext) {
+      $('offlineStatus').textContent = 'Offline app caching requires a secure HTTPS connection.';
+    } else {
+      navigator.serviceWorker.register('./service-worker.js')
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => { $('offlineStatus').textContent = 'The app shell is ready for offline use. Photo model files are cached after their first download.'; })
+        .catch(() => { $('offlineStatus').textContent = 'Offline app caching could not be enabled. Check browser storage settings and reload while online.'; });
+    }
     window.setInterval(renderFasting, 60000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) renderFasting(); });
     $('selectedDate').value = selectedDate;

@@ -32,6 +32,7 @@ function contentType(filePath) {
     case '.cjs': return 'application/javascript; charset=utf-8';
     case '.css': return 'text/css; charset=utf-8';
     case '.json': return 'application/json; charset=utf-8';
+    case '.webmanifest': return 'application/manifest+json; charset=utf-8';
     case '.txt': return 'text/plain; charset=utf-8';
     case '.svg': return 'image/svg+xml';
     case '.png': return 'image/png';
