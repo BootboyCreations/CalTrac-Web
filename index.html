@@ -21,6 +21,12 @@
       --purple: #c2a4ec;
       --danger: #f08c84;
       --radius: 20px;
+      --user-background: #171a1d;
+      --background-tint-start: 16%;
+      --background-tint-end: 12%;
+      --texture-line: rgba(218, 228, 225, .035);
+      --background-glow: rgba(132, 150, 142, .14);
+      --texture-pattern: repeating-linear-gradient(0deg, transparent 0 23px, var(--texture-line) 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, var(--texture-line) 23px 24px);
     }
     * { box-sizing: border-box; }
     body {
@@ -28,14 +34,18 @@
       min-height: 100vh;
       background-color: var(--bg);
       background-image:
-        radial-gradient(ellipse at 12% 0%, rgba(132, 150, 142, .14) 0, transparent 38rem),
-        repeating-linear-gradient(0deg, transparent 0 23px, rgba(218, 228, 225, .035) 23px 24px),
-        repeating-linear-gradient(90deg, transparent 0 23px, rgba(218, 228, 225, .035) 23px 24px),
-        linear-gradient(180deg, #0d1112, #070809 42rem);
+        radial-gradient(ellipse at 12% 0%, var(--background-glow) 0, transparent 38rem),
+        var(--texture-pattern),
+        linear-gradient(180deg, color-mix(in srgb, var(--user-background) var(--background-tint-start), var(--bg)), color-mix(in srgb, var(--user-background) var(--background-tint-end), var(--bg)));
       background-attachment: fixed;
       color: var(--text);
       font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
+    body[data-texture="grate"], .texture-option[data-texture-choice="grate"] { --texture-pattern: repeating-linear-gradient(0deg, transparent 0 23px, var(--texture-line) 23px 24px), repeating-linear-gradient(90deg, transparent 0 23px, var(--texture-line) 23px 24px); }
+    body[data-texture="brushed"], .texture-option[data-texture-choice="brushed"] { --texture-pattern: repeating-linear-gradient(0deg, transparent 0 4px, var(--texture-line) 4px 5px, transparent 5px 8px); }
+    body[data-texture="diagonal"], .texture-option[data-texture-choice="diagonal"] { --texture-pattern: repeating-linear-gradient(135deg, transparent 0 22px, var(--texture-line) 22px 23px, transparent 23px 30px); }
+    body[data-texture="crosshatch"], .texture-option[data-texture-choice="crosshatch"] { --texture-pattern: repeating-linear-gradient(45deg, transparent 0 17px, var(--texture-line) 17px 18px, transparent 18px 25px), repeating-linear-gradient(-45deg, transparent 0 17px, var(--texture-line) 17px 18px, transparent 18px 25px); }
+    body[data-texture="carbon"], .texture-option[data-texture-choice="carbon"] { --texture-pattern: repeating-linear-gradient(135deg, transparent 0 8px, var(--texture-line) 8px 9px, transparent 9px 16px), repeating-linear-gradient(45deg, transparent 0 8px, var(--texture-line) 8px 9px, transparent 9px 16px); }
     button, input, select {
       font: inherit;
       transition: color .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease, filter .16s ease;
@@ -126,7 +136,7 @@
     .empty strong { display: block; color: #d7e2d7; margin-bottom: 4px; }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .form-grid .wide { grid-column: 1 / -1; }
-    label { display: block; color: #b5c0b6; font-size: 12px; font-weight: 650; margin-bottom: 6px; }
+    label { display: block; color: var(--muted); font-size: 12px; font-weight: 650; margin-bottom: 6px; }
     .field { display: block; width: 100%; }
     .field::placeholder { color: #718075; }
     .form-actions { display: flex; gap: 9px; margin-top: 16px; }
@@ -143,7 +153,7 @@
     .goal-line label { margin: 0; }
     .goal-line .field { min-height: 37px; padding: 6px 9px; }
     details { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 13px; }
-    summary { color: #dbe4db; cursor: pointer; font-size: 13px; font-weight: 680; }
+    summary { color: var(--text); cursor: pointer; font-size: 13px; font-weight: 680; }
     .week-chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 128px; padding-top: 12px; }
     .week-day { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; border: 0; padding: 0; cursor: pointer; background: transparent; color: var(--muted); }
     .bar-area { height: 92px; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
@@ -209,13 +219,25 @@
     .setting-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); }
     .setting-row label { margin: 0; color: var(--text); font-size: 14px; }
     .setting-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--green-strong); }
+    .palette-grid, .texture-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+    .palette-swatch, .texture-option { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: var(--panel-raised); cursor: pointer; font-size: 10px; font-weight: 650; line-height: 1.2; }
+    .palette-swatch { min-height: 50px; padding: 5px 2px; }
+    .palette-chip { width: 22px; height: 22px; border: 1px solid #ffffff66; border-radius: 50%; background: var(--swatch-color); }
+    .palette-swatch[aria-pressed="true"], .texture-option[aria-pressed="true"] { color: var(--text); border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
+    .custom-color-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .custom-color-row label { margin: 0; color: var(--text); font-size: 13px; }
+    .custom-color-control { display: flex; align-items: center; gap: 9px; }
+    .custom-color-control input { width: 42px; height: 34px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-raised); cursor: pointer; }
+    .custom-color-control output { min-width: 62px; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .texture-option { align-items: stretch; padding: 5px; }
+    .texture-preview { display: block; height: 34px; border: 1px solid var(--line); border-radius: 6px; background-color: var(--bg); background-image: var(--texture-pattern), linear-gradient(180deg, var(--panel-raised), var(--bg)); }
     .weekday-picker { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 10px 0 13px; }
     .weekday-button { min-height: 38px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: var(--panel-raised); cursor: pointer; font-size: 12px; font-weight: 700; }
     .weekday-button.selected { color: #152013; border-color: var(--green); background: var(--green); }
     .danger-button { color: var(--danger); border-color: #71413d; }
     .danger-button:hover { background: #432c29; }
     .body-copy { color: var(--muted); font-size: 13px; }
-    body[data-theme="light"] { color-scheme: light; --bg:#f3f6f2; --panel:#ffffff; --panel-raised:#f4f7f3; --line:#dce5dc; --text:#1c281f; --muted:#68776b; --green:#a7d889; --green-strong:#3b7046; --blue:#4b83b8; --orange:#bd7436; --purple:#8062b0; --danger:#b8463e; background:radial-gradient(ellipse at 12% 0%, #e7efe5 0, var(--bg) 38rem); }
+    body[data-theme="light"] { color-scheme: light; --bg:#f3f6f2; --panel:#ffffff; --panel-raised:#f4f7f3; --line:#dce5dc; --text:#1c281f; --muted:#48564a; --green:#315e3b; --green-strong:#3b7046; --background-tint-start:8%; --background-tint-end:5%; --blue:#4b83b8; --orange:#bd7436; --purple:#8062b0; --danger:#b8463e; --texture-line:rgba(39,53,43,.07); --background-glow:rgba(69,88,72,.09); }
     body[data-theme="light"] .local-badge { color:#526452; background:#fff; }
     body[data-theme="light"] .metric-main { background:linear-gradient(145deg,#e0edd9,#f8fbf6 75%); }
     body[data-theme="light"] .metric-main .metric-head, body[data-theme="light"] .metric-main .metric-note, body[data-theme="light"] .metric-main .metric-value small { color:#526452; }
@@ -249,6 +271,7 @@
       .workspace aside { display: block; }
       .workspace aside .panel + .panel { margin-top: 14px; }
       .panel { padding: 17px; }
+      .palette-grid, .texture-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .macro-legend { gap: 7px; }
       .macro-legend-item { padding: 8px; }
       .macro-legend-values { gap: 4px; }
@@ -491,6 +514,45 @@
           <div class="setting-row"><label for="trackFat">Track fat</label><input id="trackFat" type="checkbox" checked></div>
           <div class="setting-row"><label for="darkTheme">Dark theme</label><input id="darkTheme" type="checkbox"></div>
         </section>
+        <section class="panel settings-section" aria-labelledby="backgroundAppearanceTitle">
+          <h2 id="backgroundAppearanceTitle">Background customization</h2>
+          <p>Choose a palette or any custom color. The background tint stays subtle so text and panels remain easy to read.</p>
+          <div class="body-copy" style="margin:12px 0 8px">Color palettes</div>
+          <div class="palette-grid" id="backgroundPalettes" role="group" aria-label="Background color palettes">
+            <button class="palette-swatch" type="button" data-background-color="#171a1d" aria-label="Graphite palette" title="Graphite"><span class="palette-chip" style="--swatch-color:#171a1d"></span><span>Graphite</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#26343a" aria-label="Slate palette" title="Slate"><span class="palette-chip" style="--swatch-color:#26343a"></span><span>Slate</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#18243a" aria-label="Midnight palette" title="Midnight"><span class="palette-chip" style="--swatch-color:#18243a"></span><span>Midnight</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#20396a" aria-label="Navy palette" title="Navy"><span class="palette-chip" style="--swatch-color:#20396a"></span><span>Navy</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#25508a" aria-label="Cobalt palette" title="Cobalt"><span class="palette-chip" style="--swatch-color:#25508a"></span><span>Cobalt</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#1e5266" aria-label="Ocean palette" title="Ocean"><span class="palette-chip" style="--swatch-color:#1e5266"></span><span>Ocean</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#14595a" aria-label="Teal palette" title="Teal"><span class="palette-chip" style="--swatch-color:#14595a"></span><span>Teal</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#1c6554" aria-label="Jade palette" title="Jade"><span class="palette-chip" style="--swatch-color:#1c6554"></span><span>Jade</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#194631" aria-label="Forest palette" title="Forest"><span class="palette-chip" style="--swatch-color:#194631"></span><span>Forest</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#1b6547" aria-label="Emerald palette" title="Emerald"><span class="palette-chip" style="--swatch-color:#1b6547"></span><span>Emerald</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#4b5b34" aria-label="Moss palette" title="Moss"><span class="palette-chip" style="--swatch-color:#4b5b34"></span><span>Moss</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#665d32" aria-label="Olive palette" title="Olive"><span class="palette-chip" style="--swatch-color:#665d32"></span><span>Olive</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#6d4b25" aria-label="Bronze palette" title="Bronze"><span class="palette-chip" style="--swatch-color:#6d4b25"></span><span>Bronze</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#75452e" aria-label="Copper palette" title="Copper"><span class="palette-chip" style="--swatch-color:#75452e"></span><span>Copper</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#82473a" aria-label="Terracotta palette" title="Terracotta"><span class="palette-chip" style="--swatch-color:#82473a"></span><span>Terracotta</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#6e3040" aria-label="Garnet palette" title="Garnet"><span class="palette-chip" style="--swatch-color:#6e3040"></span><span>Garnet</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#583752" aria-label="Plum palette" title="Plum"><span class="palette-chip" style="--swatch-color:#583752"></span><span>Plum</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#513d79" aria-label="Violet palette" title="Violet"><span class="palette-chip" style="--swatch-color:#513d79"></span><span>Violet</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#3c4678" aria-label="Indigo palette" title="Indigo"><span class="palette-chip" style="--swatch-color:#3c4678"></span><span>Indigo</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#62696e" aria-label="Steel palette" title="Steel"><span class="palette-chip" style="--swatch-color:#62696e"></span><span>Steel</span></button>
+          </div>
+          <div class="custom-color-row">
+            <label for="backgroundColorPicker">Custom color</label>
+            <div class="custom-color-control"><input id="backgroundColorPicker" type="color" value="#171a1d"><output id="backgroundColorValue">#171A1D</output></div>
+          </div>
+          <div class="body-copy" style="margin:0 0 8px">Background texture</div>
+          <div class="texture-grid" id="backgroundTextures" role="group" aria-label="Background texture choices">
+            <button class="texture-option" type="button" data-texture-choice="grate" aria-pressed="false"><span class="texture-preview" aria-hidden="true"></span><span>Grate</span></button>
+            <button class="texture-option" type="button" data-texture-choice="brushed" aria-pressed="false"><span class="texture-preview" aria-hidden="true"></span><span>Brushed</span></button>
+            <button class="texture-option" type="button" data-texture-choice="diagonal" aria-pressed="false"><span class="texture-preview" aria-hidden="true"></span><span>Diagonal</span></button>
+            <button class="texture-option" type="button" data-texture-choice="crosshatch" aria-pressed="false"><span class="texture-preview" aria-hidden="true"></span><span>Crosshatch</span></button>
+            <button class="texture-option" type="button" data-texture-choice="carbon" aria-pressed="false"><span class="texture-preview" aria-hidden="true"></span><span>Carbon weave</span></button>
+          </div>
+        </section>
         <section class="panel settings-section">
           <h2>Fasting schedule</h2><p>Choose the daily eating-window start, fasting length, and repeat days. Times use this PC’s local time.</p>
           <div class="setting-row"><label for="fastingEnabled">Enable fasting schedule</label><input id="fastingEnabled" type="checkbox"></div>
@@ -555,11 +617,13 @@
     const CATALOG_KEY = 'caltrac-web.catalog.v1';
     const meals = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
     const $ = (id) => document.getElementById(id);
-    const defaultPreferences = { calorieGoal: 2000, proteinGoal: 0, carbsGoal: 0, fatGoal: 0, trackedMacros: ['protein', 'carbs', 'fat'], darkThemeEnabled: true };
+    const defaultPreferences = { calorieGoal: 2000, proteinGoal: 0, carbsGoal: 0, fatGoal: 0, trackedMacros: ['protein', 'carbs', 'fat'], darkThemeEnabled: true, backgroundColor: '#171a1d', backgroundTexture: 'grate' };
+    const backgroundTextureOptions = ['grate', 'brushed', 'diagonal', 'crosshatch', 'carbon'];
     const defaultFastingSchedule = { isEnabled: false, showOnDashboard: true, eatingWindowStartMinutes: 720, fastingHours: 16, eatingWindowHours: 8, repeatWeekdays: [1, 2, 3, 4, 5, 6, 7] };
     let entries = loadJSON(ENTRY_KEY, []);
     let preferences = Object.assign({}, defaultPreferences, loadJSON(PREF_KEY, {}));
     if (!Array.isArray(preferences.trackedMacros)) preferences.trackedMacros = defaultPreferences.trackedMacros.slice();
+    normalizeBackgroundPreferences();
     let fastingSchedule = Object.assign({}, defaultFastingSchedule, loadJSON(FASTING_KEY, {}));
     const cachedCatalog = loadJSON(CATALOG_KEY, null);
     if (Array.isArray(cachedCatalog) && cachedCatalog.length) catalog = cachedCatalog;
@@ -578,6 +642,11 @@
         const value = JSON.parse(localStorage.getItem(key));
         return value ?? fallback;
       } catch (_) { return fallback; }
+    }
+    function normalizeBackgroundPreferences() {
+      const color = String(preferences.backgroundColor || '');
+      preferences.backgroundColor = /^#[0-9a-f]{6}$/i.test(color) ? color.toLowerCase() : defaultPreferences.backgroundColor;
+      if (!backgroundTextureOptions.includes(preferences.backgroundTexture)) preferences.backgroundTexture = defaultPreferences.backgroundTexture;
     }
     function save() {
       localStorage.setItem(ENTRY_KEY, JSON.stringify(entries));
@@ -833,6 +902,12 @@
     }
     function applyPreferencesToUI() {
       document.body.dataset.theme = preferences.darkThemeEnabled ? 'dark' : 'light';
+      document.body.dataset.texture = preferences.backgroundTexture;
+      document.body.style.setProperty('--user-background', preferences.backgroundColor);
+      $('backgroundColorPicker').value = preferences.backgroundColor;
+      $('backgroundColorValue').textContent = preferences.backgroundColor.toUpperCase();
+      document.querySelectorAll('[data-background-color]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.backgroundColor === preferences.backgroundColor)));
+      document.querySelectorAll('[data-texture-choice]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.textureChoice === preferences.backgroundTexture)));
       ['protein', 'carbs', 'fat'].forEach((macro) => {
         const tracked = preferences.trackedMacros.includes(macro);
         document.querySelectorAll(`[data-macro="${macro}"], [data-macro-field="${macro}"], [data-photo-macro="${macro}"]`).forEach((element) => { element.hidden = !tracked; });
@@ -1185,6 +1260,7 @@
         preferences = Object.assign({}, defaultPreferences, backup.preferences || {});
         if (!Array.isArray(preferences.trackedMacros)) preferences.trackedMacros = defaultPreferences.trackedMacros.slice();
         preferences.trackedMacros = preferences.trackedMacros.filter((macro) => ['protein', 'carbs', 'fat'].includes(macro));
+        normalizeBackgroundPreferences();
         preferences.darkThemeEnabled = Boolean(preferences.darkThemeEnabled);
         fastingSchedule = Object.assign({}, defaultFastingSchedule, backup.fastingSchedule || {});
         if (!Array.isArray(fastingSchedule.repeatWeekdays)) fastingSchedule.repeatWeekdays = defaultFastingSchedule.repeatWeekdays.slice();
@@ -1207,6 +1283,18 @@
     document.addEventListener('click', (event) => {
       const screenLink = event.target.closest('[data-screen-link]');
       if (screenLink) switchScreen(screenLink.dataset.screenLink);
+      const paletteButton = event.target.closest('[data-background-color]');
+      if (paletteButton) {
+        preferences.backgroundColor = paletteButton.dataset.backgroundColor;
+        save();
+        render();
+      }
+      const textureButton = event.target.closest('[data-texture-choice]');
+      if (textureButton) {
+        preferences.backgroundTexture = textureButton.dataset.textureChoice;
+        save();
+        render();
+      }
       const weekdayButton = event.target.closest('[data-weekday]');
       if (weekdayButton) {
         const weekday = Number(weekdayButton.dataset.weekday);
@@ -1249,6 +1337,13 @@
       });
     });
     $('darkTheme').addEventListener('change', () => { preferences.darkThemeEnabled = $('darkTheme').checked; save(); render(); });
+    $('backgroundColorPicker').addEventListener('input', () => {
+      preferences.backgroundColor = $('backgroundColorPicker').value.toLowerCase();
+      document.body.style.setProperty('--user-background', preferences.backgroundColor);
+      $('backgroundColorValue').textContent = preferences.backgroundColor.toUpperCase();
+      document.querySelectorAll('[data-background-color]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.backgroundColor === preferences.backgroundColor)));
+      save();
+    });
     $('fastingEnabled').addEventListener('change', () => { fastingSchedule.isEnabled = $('fastingEnabled').checked; save(); render(); });
     $('showFastingCard').addEventListener('change', () => { fastingSchedule.showOnDashboard = $('showFastingCard').checked; save(); render(); });
     $('saveFasting').addEventListener('click', () => {
