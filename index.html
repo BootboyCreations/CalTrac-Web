@@ -238,9 +238,12 @@
     .setting-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); }
     .setting-row label { margin: 0; color: var(--text); font-size: 14px; }
     .setting-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--green-strong); }
-    .palette-grid, .texture-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+    .palette-grid, .texture-grid { display: grid; gap: 7px; }
+    .palette-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+    .texture-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .palette-swatch, .texture-option { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: var(--panel-raised); cursor: pointer; font-size: 10px; font-weight: 650; line-height: 1.2; }
-    .palette-swatch { min-height: 50px; padding: 5px 2px; }
+    .palette-swatch { min-height: 36px; padding: 4px; }
+    .palette-swatch > span:not(.palette-chip) { display: none; }
     .palette-chip { width: 22px; height: 22px; border: 1px solid #ffffff66; border-radius: 50%; background: var(--swatch-color); }
     .palette-swatch[aria-pressed="true"], .texture-option[aria-pressed="true"] { color: var(--text); border-color: var(--green); box-shadow: 0 0 0 1px var(--green); }
     .custom-color-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 16px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -292,7 +295,8 @@
       .workspace aside { display: block; }
       .workspace aside .panel + .panel { margin-top: 14px; }
       .panel { padding: 17px; }
-      .palette-grid, .texture-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .palette-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+      .texture-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .macro-legend { gap: 7px; }
       .macro-legend-item { padding: 8px; }
       .macro-legend-values { gap: 4px; }
@@ -319,7 +323,12 @@
   <main class="shell">
     <header class="topbar">
       <div class="brand" role="img" aria-label="CalTrac">
-        <img class="brand-mark" src="favicon.png" alt="">
+        <svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+          <rect width="512" height="512" fill="#003b26"/>
+          <circle cx="256" cy="256" r="180" fill="#00351f" stroke="#f2e6bd" stroke-width="17"/>
+          <circle cx="256" cy="256" r="160" fill="none" stroke="#9dbb55" stroke-width="8"/>
+          <text x="256" y="278" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="68" font-weight="700" letter-spacing="-2" fill="#f2e6bd">CalTrac</text>
+        </svg>
       </div>
       <nav class="app-nav" aria-label="CalTrac sections">
         <button class="nav-button active" type="button" data-screen="today" aria-current="page">Today</button>
@@ -572,6 +581,16 @@
             <button class="palette-swatch" type="button" data-background-color="#513d79" aria-label="Violet palette" title="Violet"><span class="palette-chip" style="--swatch-color:#513d79"></span><span>Violet</span></button>
             <button class="palette-swatch" type="button" data-background-color="#3c4678" aria-label="Indigo palette" title="Indigo"><span class="palette-chip" style="--swatch-color:#3c4678"></span><span>Indigo</span></button>
             <button class="palette-swatch" type="button" data-background-color="#62696e" aria-label="Steel palette" title="Steel"><span class="palette-chip" style="--swatch-color:#62696e"></span><span>Steel</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#101214" aria-label="Black palette" title="Black"><span class="palette-chip" style="--swatch-color:#101214"></span><span>Black</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#762d33" aria-label="Red palette" title="Red"><span class="palette-chip" style="--swatch-color:#762d33"></span><span>Red</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#8b4c2b" aria-label="Orange palette" title="Orange"><span class="palette-chip" style="--swatch-color:#8b4c2b"></span><span>Orange</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#796b2c" aria-label="Yellow palette" title="Yellow"><span class="palette-chip" style="--swatch-color:#796b2c"></span><span>Yellow</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#2e613e" aria-label="Green palette" title="Green"><span class="palette-chip" style="--swatch-color:#2e613e"></span><span>Green</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#245b66" aria-label="Cyan palette" title="Cyan"><span class="palette-chip" style="--swatch-color:#245b66"></span><span>Cyan</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#28577f" aria-label="Blue palette" title="Blue"><span class="palette-chip" style="--swatch-color:#28577f"></span><span>Blue</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#523d72" aria-label="Purple palette" title="Purple"><span class="palette-chip" style="--swatch-color:#523d72"></span><span>Purple</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#73385b" aria-label="Magenta palette" title="Magenta"><span class="palette-chip" style="--swatch-color:#73385b"></span><span>Magenta</span></button>
+            <button class="palette-swatch" type="button" data-background-color="#804354" aria-label="Pink palette" title="Pink"><span class="palette-chip" style="--swatch-color:#804354"></span><span>Pink</span></button>
           </div>
           <div class="custom-color-row">
             <label for="backgroundColorPicker">Custom color</label>
