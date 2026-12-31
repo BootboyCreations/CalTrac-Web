@@ -138,6 +138,30 @@
     .row-actions .tiny-button.delete:hover { background: var(--panel-raised); border-color: var(--danger); }
     .empty { text-align: center; color: var(--muted); padding: 30px 12px; border: 1px dashed #354038; border-radius: 14px; }
     .empty strong { display: block; color: #d7e2d7; margin-bottom: 4px; }
+    .meal-heading-actions { display: flex; align-items: center; gap: 10px; }
+    .library-open-button { color: var(--green); font-weight: 680; }
+    .food-library-dialog { width: min(660px, calc(100% - 28px)); max-height: 84vh; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; color: var(--text); background: var(--panel); box-shadow: 0 24px 80px #000a; }
+    .food-library-dialog::backdrop { background: #050807c9; backdrop-filter: blur(3px); }
+    .library-dialog-shell { display: flex; flex-direction: column; max-height: 84vh; padding: 22px; }
+    .library-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 15px; }
+    .library-dialog-header h2 { margin: 0; font-size: 22px; letter-spacing: -.03em; }
+    .library-dialog-header p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+    .library-dialog-header .icon-button { flex: 0 0 42px; border: 1px solid var(--line); border-radius: 11px; color: var(--text); background: var(--panel-raised); font-size: 24px; }
+    .library-search { margin-bottom: 12px; }
+    .library-results { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+    .library-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+    .library-entry-select { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 4px 0; border: 0; color: var(--text); background: transparent; text-align: left; }
+    .library-entry-copy { min-width: 0; }
+    .library-entry-copy strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .library-entry-copy small { display: block; margin-top: 2px; color: var(--muted); }
+    .library-entry-kcal { flex: 0 0 auto; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .library-entry-actions { display: flex; gap: 5px; }
+    .library-entry-actions .tiny-button { min-height: 38px; border: 1px solid var(--line); background: var(--panel-raised); color: var(--text); }
+    .library-entry-actions .tiny-button.delete { color: var(--danger); border-color: #71413d; }
+    .library-empty { padding: 30px 12px; border: 1px dashed #354038; border-radius: 14px; color: var(--muted); text-align: center; }
+    .library-empty strong { display: block; margin-bottom: 4px; color: var(--text); }
+    .library-edit-title { margin: 0 0 12px; font-size: 16px; }
+    .library-edit-form .form-grid { margin-top: 12px; }
     .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .form-grid .wide { grid-column: 1 / -1; }
     label { display: block; color: var(--muted); font-size: 12px; font-weight: 650; margin-bottom: 6px; }
@@ -207,6 +231,17 @@
     .history-total small { display: block; color: var(--muted); font-size: 11px; }
     .history-total strong { display: block; margin-top: 4px; font-size: 17px; }
     .history-empty { color: var(--muted); padding: 20px 0; text-align: center; }
+    .history-search-panel { margin-bottom: 16px; }
+    .history-search-field { display: flex; align-items: center; gap: 9px; }
+    .history-search-field .field { flex: 1; min-width: 0; }
+    .history-search-results { margin-top: 12px; }
+    .history-search-count { color: var(--muted); font-size: 12px; margin-bottom: 5px; }
+    .history-search-result { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 11px 10px; border: 0; border-top: 1px solid var(--line); border-radius: 8px; color: var(--text); background: transparent; text-align: left; }
+    .history-search-result:hover { background: var(--panel-raised); }
+    .history-search-result span { min-width: 0; }
+    .history-search-result strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .history-search-result small { display: block; margin-top: 2px; color: var(--muted); }
+    .history-search-result b { flex: 0 0 auto; font-size: 13px; }
     .fasting-card { margin-bottom: 18px; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); display: flex; justify-content: space-between; gap: 18px; align-items: center; }
     .fasting-copy { min-width: 0; }
     .fasting-label { color: var(--green); font-size: 11px; font-weight: 750; letter-spacing: .14em; }
@@ -310,6 +345,10 @@
       .history-controls { width: 100%; min-width: 0; }
       .history-controls input { flex: 1 1 0; width: 0; min-width: 0; max-width: none; }
       .history-controls #historyToday { padding-right: 8px; padding-left: 8px; }
+      .food-library-dialog { width: calc(100% - 20px); }
+      .library-dialog-shell { padding: 17px; }
+      .library-entry { grid-template-columns: 1fr; gap: 6px; }
+      .library-entry-actions { justify-content: flex-end; }
     }
     @media (prefers-reduced-motion: reduce) {
       .app-screen, button, input, select { transition: none; }
@@ -469,6 +508,14 @@
 
     <section class="app-screen" id="historyScreen" hidden>
       <div class="screen-heading"><div class="eyebrow">Your progress</div><h1>Food history</h1><p class="subhead">Review a day, compare 7, 14, or 30 days, and edit any logged meal.</p></div>
+      <section class="panel history-search-panel" aria-labelledby="historySearchTitle">
+        <div class="panel-title"><div><h2 id="historySearchTitle">Search food history</h2><div class="muted" style="font-size:12px;margin-top:3px">Find foods across all logged dates.</div></div></div>
+        <div class="history-search-field">
+          <input class="field" id="historySearchInput" type="search" placeholder="Search food names" aria-label="Search food history by food name" autocomplete="off">
+          <button class="secondary-button" id="historySearchClear" type="button" hidden>Clear</button>
+        </div>
+        <div class="history-search-results" id="historySearchResults" hidden></div>
+      </section>
       <section class="panel" style="margin-bottom:16px">
         <div class="panel-title">
           <div><h2 id="historyChartTitle">Calories over 7 days</h2><div class="muted" id="historyRange" style="font-size:12px;margin-top:3px"></div></div>
@@ -616,7 +663,7 @@
           <div class="body-copy" id="fastingSettingsStatus" style="margin-top:10px"></div>
         </section>
         <section class="panel settings-section">
-          <h2>Privacy & data</h2><p>Food logs, preferences, and the fasting schedule stay in this browser on this PC. They are not synced to your iPhone.</p>
+          <h2>Privacy & data</h2><p>Food logs, saved foods, preferences, and the fasting schedule stay in this browser on this PC. They are not synced to your iPhone.</p>
           <p class="body-copy">Photo classification runs locally in the browser after its model files are downloaded. Photos and food logs are never uploaded; TensorFlow.js, MobileNet, and the model are fetched from public CDNs on first use and cached for offline reuse when browser storage permits.</p>
           <div class="data-actions" style="margin:12px 0 6px"><button class="secondary-button" id="installApp" type="button" hidden>Install CalTrac</button></div>
           <p class="body-copy" id="installStatus" role="status" aria-live="polite">On iPhone or iPad, use Share → Add to Home Screen to install.</p>
@@ -634,6 +681,16 @@
     <p class="footer-note">CalTrac for the web · Nutrition values are estimates. Your entries stay in this browser unless you export them.</p>
   </main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog class="food-library-dialog" id="foodLibraryDialog" aria-labelledby="foodLibraryTitle">
+    <div class="library-dialog-shell">
+      <div class="library-dialog-header">
+        <div><h2 id="foodLibraryTitle">Food Library</h2><p id="foodLibrarySubtitle">Choose a saved food for your meal.</p></div>
+        <button class="icon-button" id="closeFoodLibrary" type="button" aria-label="Close Food Library">×</button>
+      </div>
+      <input class="field library-search" id="foodLibrarySearch" type="search" placeholder="Search saved foods" aria-label="Search saved foods" autocomplete="off">
+      <div class="library-results" id="foodLibraryResults"></div>
+    </div>
+  </dialog>
 
   <script>
     'use strict';
@@ -667,6 +724,7 @@
     ].map(([name, serving, calories, protein, carbs, fat]) => ({ name, serving, calories, protein, carbs, fat }));
 
     const ENTRY_KEY = 'caltrac-web.entries.v1';
+    const SAVED_FOODS_KEY = 'caltrac-web.savedFoods.v1';
     const PREF_KEY = 'caltrac-web.preferences.v1';
     const FASTING_KEY = 'caltrac-web.fasting.v1';
     const CATALOG_KEY = 'caltrac-web.catalog.v1';
@@ -677,6 +735,8 @@
     const photoMatchConfidenceThreshold = 0.15;
     const defaultFastingSchedule = { isEnabled: false, showOnDashboard: true, eatingWindowStartMinutes: 720, fastingHours: 16, eatingWindowHours: 8, repeatWeekdays: [1, 2, 3, 4, 5, 6, 7] };
     let entries = loadJSON(ENTRY_KEY, []);
+    let savedFoods = loadJSON(SAVED_FOODS_KEY, []);
+    if (!Array.isArray(savedFoods)) savedFoods = [];
     let preferences = Object.assign({}, defaultPreferences, loadJSON(PREF_KEY, {}));
     if (!Array.isArray(preferences.trackedMacros)) preferences.trackedMacros = defaultPreferences.trackedMacros.slice();
     normalizeBackgroundPreferences();
@@ -686,6 +746,10 @@
     let selectedDate = localDateKey(new Date());
     let historyDate = localDateKey(new Date());
     let historyRangeDays = 7;
+    let historySearchText = '';
+    let librarySearchText = '';
+    let libraryMeal = meals[0];
+    let editingSavedFoodId = null;
     let editingId = null;
     let activeSuggestionIndex = -1;
     let activeScreen = 'today';
@@ -709,6 +773,7 @@
     }
     function save() {
       localStorage.setItem(ENTRY_KEY, JSON.stringify(entries));
+      localStorage.setItem(SAVED_FOODS_KEY, JSON.stringify(savedFoods));
       localStorage.setItem(PREF_KEY, JSON.stringify(preferences));
       localStorage.setItem(FASTING_KEY, JSON.stringify(fastingSchedule));
     }
@@ -861,10 +926,10 @@
           return `
           <article class="food-row">
             <div><div class="food-name">${escapeHTML(entry.name)}</div><div class="food-detail">${grams(entry.servings)} × ${escapeHTML(entry.serving || '1 serving')}${details}</div></div>
-            <div class="food-side"><span class="food-kcal">${pretty(entry.calories * entry.servings)} kcal</span><span class="row-actions"><button class="tiny-button" type="button" data-edit="${escapeHTML(entry.id)}" aria-label="Edit ${escapeHTML(entry.name)}">Edit</button><button class="tiny-button delete" type="button" data-delete="${escapeHTML(entry.id)}" aria-label="Delete ${escapeHTML(entry.name)}">Delete</button></span></div>
+            <div class="food-side"><span class="food-kcal">${pretty(entry.calories * entry.servings)} kcal</span><span class="row-actions"><button class="tiny-button" type="button" data-save-library="${escapeHTML(entry.id)}" aria-label="Save ${escapeHTML(entry.name)} to Food Library">Save</button><button class="tiny-button" type="button" data-edit="${escapeHTML(entry.id)}" aria-label="Edit ${escapeHTML(entry.name)}">Edit</button><button class="tiny-button delete" type="button" data-delete="${escapeHTML(entry.id)}" aria-label="Delete ${escapeHTML(entry.name)}">Delete</button></span></div>
           </article>`;
         }).join('');
-        return `<section class="meal-section"><div class="meal-heading"><h3>${meal}</h3><span class="meal-calories">${pretty(mealCalories)} kcal</span></div>${rows || '<div class="muted" style="font-size:12px;padding:7px 0 12px">Nothing logged yet</div>'}</section>`;
+        return `<section class="meal-section"><div class="meal-heading"><h3>${meal}</h3><div class="meal-heading-actions"><span class="meal-calories">${pretty(mealCalories)} kcal</span><button class="tiny-button library-open-button" type="button" data-open-library="${meal}" aria-label="Open Food Library for ${meal}">Food Library</button></div></div>${rows || '<div class="muted" style="font-size:12px;padding:7px 0 12px">Nothing logged yet</div>'}</section>`;
       }).join('');
     }
     function renderWeek() {
@@ -880,7 +945,31 @@
       $('weekGoalLabel').textContent = `Goal: ${pretty(number(preferences.calorieGoal) || 2000)} kcal`;
       $('weekChartEmpty').hidden = values.some((value) => value > 0);
     }
+    function renderHistorySearch() {
+      const query = historySearchText.trim().toLocaleLowerCase();
+      const resultsPanel = $('historySearchResults');
+      $('historySearchClear').hidden = !historySearchText;
+      if (!query) {
+        resultsPanel.hidden = true;
+        resultsPanel.innerHTML = '';
+        return;
+      }
+      const results = entries
+        .filter((entry) => String(entry.name || '').toLocaleLowerCase().includes(query))
+        .sort((a, b) => b.date.localeCompare(a.date) || String(a.name).localeCompare(String(b.name)));
+      resultsPanel.hidden = false;
+      if (!results.length) {
+        resultsPanel.innerHTML = '<div class="history-empty">No matching foods found.</div>';
+        return;
+      }
+      resultsPanel.innerHTML = `<div class="history-search-count">${results.length} ${results.length === 1 ? 'match' : 'matches'}</div>` + results.map((entry) => `
+        <button class="history-search-result" type="button" data-history-search-result="${escapeHTML(entry.id)}">
+          <span><strong>${escapeHTML(entry.name)}</strong><small>${escapeHTML(entry.meal)} · ${escapeHTML(formatDate(entry.date, { month: 'short', day: 'numeric', year: 'numeric' }))}</small></span>
+          <b>${pretty(number(entry.calories) * number(entry.servings))} kcal</b>
+        </button>`).join('');
+    }
     function renderHistory() {
+      renderHistorySearch();
       const today = localDateKey(new Date());
       if (historyDate > today) historyDate = today;
       $('historyDate').value = historyDate;
@@ -925,7 +1014,7 @@
       $('historyMeals').innerHTML = meals.map((meal) => {
         const mealEntries = list.filter((entry) => entry.meal === meal);
         if (!mealEntries.length) return '';
-        const rows = mealEntries.map((entry) => `<article class="food-row"><div><div class="food-name">${escapeHTML(entry.name)}</div><div class="food-detail">${grams(entry.servings)} × ${escapeHTML(entry.serving || '1 serving')}</div></div><div class="food-side"><span class="food-kcal">${pretty(entry.calories * entry.servings)} kcal</span><span class="row-actions"><button class="tiny-button" type="button" data-history-edit="${escapeHTML(entry.id)}">Edit</button><button class="tiny-button delete" type="button" data-history-delete="${escapeHTML(entry.id)}">Delete</button></span></div></article>`).join('');
+        const rows = mealEntries.map((entry) => `<article class="food-row"><div><div class="food-name">${escapeHTML(entry.name)}</div><div class="food-detail">${grams(entry.servings)} × ${escapeHTML(entry.serving || '1 serving')}</div></div><div class="food-side"><span class="food-kcal">${pretty(entry.calories * entry.servings)} kcal</span><span class="row-actions"><button class="tiny-button" type="button" data-history-save="${escapeHTML(entry.id)}" aria-label="Save ${escapeHTML(entry.name)} to Food Library">Save</button><button class="tiny-button" type="button" data-history-edit="${escapeHTML(entry.id)}">Edit</button><button class="tiny-button delete" type="button" data-history-delete="${escapeHTML(entry.id)}">Delete</button></span></div></article>`).join('');
         return `<section class="meal-section"><div class="meal-heading"><h3>${meal}</h3><span class="meal-calories">${pretty(totals(mealEntries).calories)} kcal</span></div>${rows}</section>`;
       }).join('');
     }
@@ -970,7 +1059,7 @@
     }
     function renderPrivacyCount() {
       const count = entries.length;
-      $('privacyEntryCount').textContent = `${count} ${count === 1 ? 'entry' : 'entries'} stored in this browser`;
+      $('privacyEntryCount').textContent = `${count} ${count === 1 ? 'entry' : 'entries'} · ${savedFoods.length} saved ${savedFoods.length === 1 ? 'food' : 'foods'} stored in this browser`;
       $('exportCsv').disabled = count === 0;
     }
     function applyPreferencesToUI() {
@@ -1088,6 +1177,126 @@
       activeSuggestionIndex = -1;
       box.hidden = false;
       updateSuggestionAccessibility();
+    }
+    function saveEntryToLibrary(id) {
+      const entry = entries.find((item) => String(item.id) === String(id));
+      if (!entry) return;
+      const food = {
+        id: String(entry.id),
+        name: String(entry.name || '').trim(),
+        serving: String(entry.serving || '1 serving'),
+        calories: number(entry.calories),
+        protein: number(entry.protein),
+        carbs: number(entry.carbs),
+        fat: number(entry.fat)
+      };
+      const existingIndex = savedFoods.findIndex((item) => String(item.id) === food.id);
+      if (existingIndex >= 0) savedFoods[existingIndex] = food;
+      else savedFoods.push(food);
+      save();
+      render();
+      if ($('foodLibraryDialog').open) renderFoodLibrary();
+      showToast(`Saved ${food.name} to Food Library`);
+    }
+    function openFoodLibrary(meal) {
+      libraryMeal = meals.includes(meal) ? meal : meals[0];
+      librarySearchText = '';
+      editingSavedFoodId = null;
+      $('foodLibrarySearch').value = '';
+      $('foodLibrarySubtitle').textContent = `Choose a saved food for ${libraryMeal.toLocaleLowerCase()}.`;
+      renderFoodLibrary();
+      if (!$('foodLibraryDialog').open) $('foodLibraryDialog').showModal();
+    }
+    function renderFoodLibrary() {
+      const container = $('foodLibraryResults');
+      const editingFood = savedFoods.find((food) => String(food.id) === String(editingSavedFoodId));
+      if (editingFood) {
+        const macroFields = [['protein', 'Protein'], ['carbs', 'Carbs'], ['fat', 'Fat']]
+          .filter(([key]) => preferences.trackedMacros.includes(key))
+          .map(([key, title]) => {
+            const inputId = `libraryEdit${key[0].toUpperCase()}${key.slice(1)}`;
+            return `<div><label for="${inputId}">${title} (g)</label><input class="field" id="${inputId}" type="number" min="0" step="0.1" value="${number(editingFood[key])}"></div>`;
+          }).join('');
+        container.innerHTML = `<form class="library-edit-form" id="libraryEditForm">
+          <h3 class="library-edit-title">Edit saved food</h3>
+          <label for="libraryEditName">Food name</label><input class="field" id="libraryEditName" required value="${escapeHTML(editingFood.name || '')}">
+          <div class="form-grid">
+            <div><label for="libraryEditServing">Serving size</label><input class="field" id="libraryEditServing" value="${escapeHTML(editingFood.serving || '1 serving')}"></div>
+            <div><label for="libraryEditCalories">Calories per serving</label><input class="field" id="libraryEditCalories" type="number" min="0" step="1" required value="${number(editingFood.calories)}"></div>
+            ${macroFields}
+          </div>
+          <div class="form-actions"><button class="secondary-button" type="button" data-library-cancel-edit>Cancel</button><button class="primary-button" type="submit">Save changes</button></div>
+        </form>`;
+        return;
+      }
+      editingSavedFoodId = null;
+      const query = librarySearchText.trim().toLocaleLowerCase();
+      const foods = savedFoods
+        .filter((food) => String(food.name || '').toLocaleLowerCase().includes(query))
+        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+      if (!savedFoods.length) {
+        container.innerHTML = '<div class="library-empty"><strong>Your library is empty</strong>Save a food from your log to reuse its serving and nutrition details here.</div>';
+        return;
+      }
+      if (!foods.length) {
+        container.innerHTML = '<div class="library-empty"><strong>No matching foods</strong>Try a different search.</div>';
+        return;
+      }
+      const macroLabels = [['protein', 'P'], ['carbs', 'C'], ['fat', 'F']];
+      container.innerHTML = foods.map((food) => {
+        const macroDetails = macroLabels
+          .filter(([key]) => preferences.trackedMacros.includes(key))
+          .map(([key, label]) => `${label} ${grams(number(food[key]))}g`);
+        const details = `Per ${escapeHTML(food.serving || '1 serving')}${macroDetails.length ? ` · ${macroDetails.join(' · ')}` : ''}`;
+        const safeId = escapeHTML(food.id);
+        return `<article class="library-entry">
+          <button class="library-entry-select" type="button" data-library-select="${safeId}" aria-label="Add ${escapeHTML(food.name)} to ${escapeHTML(libraryMeal)}">
+            <span class="library-entry-copy"><strong>${escapeHTML(food.name)}</strong><small>${details}</small></span>
+            <span class="library-entry-kcal">${pretty(number(food.calories))} kcal</span>
+          </button>
+          <span class="library-entry-actions"><button class="tiny-button" type="button" data-library-edit="${safeId}">Edit</button><button class="tiny-button delete" type="button" data-library-delete="${safeId}">Remove</button></span>
+        </article>`;
+      }).join('');
+    }
+    function selectSavedFood(id) {
+      const food = savedFoods.find((item) => String(item.id) === String(id));
+      if (!food) return;
+      $('foodLibraryDialog').close();
+      clearForm();
+      switchScreen('today');
+      $('meal').value = libraryMeal;
+      $('foodName').value = food.name;
+      $('servings').value = '1';
+      $('servingText').value = food.serving || '1 serving';
+      $('calories').value = number(food.calories);
+      $('protein').value = number(food.protein);
+      $('carbs').value = number(food.carbs);
+      $('fat').value = number(food.fat);
+      $('calories').focus();
+    }
+    function saveSavedFoodEdit() {
+      const food = savedFoods.find((item) => String(item.id) === String(editingSavedFoodId));
+      if (!food) return;
+      const name = $('libraryEditName').value.trim();
+      if (!name) { $('libraryEditName').focus(); return; }
+      const updated = {
+        ...food,
+        name,
+        serving: $('libraryEditServing').value.trim() || '1 serving',
+        calories: Math.max(0, number($('libraryEditCalories').value))
+      };
+      for (const macro of preferences.trackedMacros) {
+        const inputId = `libraryEdit${macro[0].toUpperCase()}${macro.slice(1)}`;
+        updated[macro] = Math.max(0, number($(inputId)?.value));
+      }
+      savedFoods = savedFoods.map((item) => String(item.id) === String(food.id) ? updated : item);
+      editingSavedFoodId = null;
+      librarySearchText = '';
+      $('foodLibrarySearch').value = '';
+      save();
+      render();
+      renderFoodLibrary();
+      showToast('Saved food updated');
     }
     function editEntry(id) {
       const item = entries.find((entry) => entry.id === id);
@@ -1354,14 +1563,61 @@
       showToast(`Food log cleared for ${formatDate(selectedDate, { month: 'short', day: 'numeric' })}`);
     });
     $('mealList').addEventListener('click', (event) => {
+      const libraryButton = event.target.closest('[data-open-library]');
+      const saveButton = event.target.closest('[data-save-library]');
       const editButton = event.target.closest('[data-edit]');
       const deleteButton = event.target.closest('[data-delete]');
+      if (libraryButton) { openFoodLibrary(libraryButton.dataset.openLibrary); return; }
+      if (saveButton) { saveEntryToLibrary(saveButton.dataset.saveLibrary); return; }
       if (editButton) editEntry(editButton.dataset.edit);
       if (deleteButton) {
-        const item = entries.find((entry) => entry.id === deleteButton.dataset.delete);
+        const item = entries.find((entry) => String(entry.id) === deleteButton.dataset.delete);
         if (item && confirm(`Remove ${item.name} from this food log?`)) {
-          entries = entries.filter((entry) => entry.id !== item.id);
+          entries = entries.filter((entry) => String(entry.id) !== String(item.id));
           save(); render(); showToast('Entry removed');
+        }
+      }
+    });
+    $('closeFoodLibrary').addEventListener('click', () => $('foodLibraryDialog').close());
+    $('foodLibraryDialog').addEventListener('close', () => {
+      editingSavedFoodId = null;
+      librarySearchText = '';
+      $('foodLibrarySearch').value = '';
+    });
+    $('foodLibrarySearch').addEventListener('input', (event) => {
+      librarySearchText = event.target.value;
+      renderFoodLibrary();
+    });
+    $('foodLibraryResults').addEventListener('submit', (event) => {
+      if (event.target.id !== 'libraryEditForm') return;
+      event.preventDefault();
+      saveSavedFoodEdit();
+    });
+    $('foodLibraryResults').addEventListener('click', (event) => {
+      const selectButton = event.target.closest('[data-library-select]');
+      const editButton = event.target.closest('[data-library-edit]');
+      const deleteButton = event.target.closest('[data-library-delete]');
+      const cancelButton = event.target.closest('[data-library-cancel-edit]');
+      if (selectButton) { selectSavedFood(selectButton.dataset.librarySelect); return; }
+      if (editButton) {
+        editingSavedFoodId = editButton.dataset.libraryEdit;
+        renderFoodLibrary();
+        $('libraryEditName')?.focus();
+        return;
+      }
+      if (cancelButton) {
+        editingSavedFoodId = null;
+        renderFoodLibrary();
+        return;
+      }
+      if (deleteButton) {
+        const food = savedFoods.find((item) => String(item.id) === deleteButton.dataset.libraryDelete);
+        if (food && confirm(`Remove ${food.name} from Food Library?`)) {
+          savedFoods = savedFoods.filter((item) => String(item.id) !== String(food.id));
+          save();
+          render();
+          renderFoodLibrary();
+          showToast('Saved food removed');
         }
       }
     });
@@ -1400,7 +1656,7 @@
       showToast('CSV downloaded');
     });
     $('exportJson').addEventListener('click', () => {
-      const backup = { format: 'caltrac-web-backup', version: 1, exportedAt: new Date().toISOString(), preferences, fastingSchedule, entries };
+      const backup = { format: 'caltrac-web-backup', version: 1, exportedAt: new Date().toISOString(), preferences, fastingSchedule, entries, savedFoods };
       downloadFile('caltrac-backup.json', JSON.stringify(backup, null, 2), 'application/json');
       showToast('Backup downloaded');
     });
@@ -1424,6 +1680,17 @@
           carbs: Math.max(0, number(entry.carbs)),
           fat: Math.max(0, number(entry.fat))
         })).filter((entry) => entry.name);
+        savedFoods = (Array.isArray(backup.savedFoods) ? backup.savedFoods : [])
+          .filter((food) => food && typeof food.name === 'string' && food.name.trim())
+          .map((food) => ({
+            id: String(food.id || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`)),
+            name: food.name.trim(),
+            serving: String(food.serving || '1 serving'),
+            calories: Math.max(0, number(food.calories)),
+            protein: Math.max(0, number(food.protein)),
+            carbs: Math.max(0, number(food.carbs)),
+            fat: Math.max(0, number(food.fat))
+          }));
         preferences = Object.assign({}, defaultPreferences, backup.preferences || {});
         if (!Array.isArray(preferences.trackedMacros)) preferences.trackedMacros = defaultPreferences.trackedMacros.slice();
         preferences.trackedMacros = preferences.trackedMacros.filter((macro) => ['protein', 'carbs', 'fat'].includes(macro));
@@ -1488,14 +1755,37 @@
       if (next <= localDateKey(new Date())) { historyDate = next; renderHistory(); }
     });
     $('historyToday').addEventListener('click', () => { historyDate = localDateKey(new Date()); renderHistory(); });
+    $('historySearchInput').addEventListener('input', (event) => {
+      historySearchText = event.target.value;
+      renderHistorySearch();
+    });
+    $('historySearchClear').addEventListener('click', () => {
+      historySearchText = '';
+      $('historySearchInput').value = '';
+      renderHistorySearch();
+      $('historySearchInput').focus();
+    });
+    $('historySearchResults').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-history-search-result]');
+      if (!button) return;
+      const entry = entries.find((item) => String(item.id) === button.dataset.historySearchResult);
+      if (!entry) return;
+      historyDate = entry.date;
+      historySearchText = '';
+      $('historySearchInput').value = '';
+      renderHistory();
+      $('historyDate').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
     $('historyMeals').addEventListener('click', (event) => {
+      const saveButton = event.target.closest('[data-history-save]');
       const editButton = event.target.closest('[data-history-edit]');
       const deleteButton = event.target.closest('[data-history-delete]');
+      if (saveButton) { saveEntryToLibrary(saveButton.dataset.historySave); return; }
       if (editButton) editEntry(editButton.dataset.historyEdit);
       if (deleteButton) {
         const item = entries.find((entry) => String(entry.id) === deleteButton.dataset.historyDelete);
         if (item && confirm(`Remove ${item.name} from this food log?`)) {
-          entries = entries.filter((entry) => entry.id !== item.id);
+          entries = entries.filter((entry) => String(entry.id) !== String(item.id));
           save(); render(); showToast('Entry removed');
         }
       }
@@ -1576,11 +1866,13 @@
     });
     $('photoForm').addEventListener('submit', addPhotoEstimate);
     $('deleteAllData').addEventListener('click', () => {
-      if (!confirm('Permanently delete all food logs and tracking preferences stored in this browser? This cannot be undone.')) return;
+      if (!confirm('Permanently delete all food logs, saved foods, and tracking preferences stored in this browser? This cannot be undone.')) return;
       entries = [];
+      savedFoods = [];
       preferences = Object.assign({}, defaultPreferences, { trackedMacros: defaultPreferences.trackedMacros.slice() });
       fastingSchedule = Object.assign({}, defaultFastingSchedule, { repeatWeekdays: defaultFastingSchedule.repeatWeekdays.slice() });
       localStorage.removeItem(ENTRY_KEY);
+      localStorage.removeItem(SAVED_FOODS_KEY);
       localStorage.removeItem(PREF_KEY);
       localStorage.removeItem(FASTING_KEY);
       localStorage.removeItem(CATALOG_KEY);
