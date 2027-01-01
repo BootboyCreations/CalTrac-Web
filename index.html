@@ -192,6 +192,18 @@
     .library-dialog-header p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
     .library-dialog-header .icon-button { flex: 0 0 42px; border: 1px solid var(--line); border-radius: 11px; color: var(--text); background: var(--panel-raised); font-size: 24px; }
     .library-search { margin-bottom: 12px; }
+    .library-create-recipe { width: 100%; margin-bottom: 12px; }
+    .recipe-builder { display: grid; gap: 12px; }
+    .recipe-builder-title { margin: 0; font-size: 16px; }
+    .recipe-builder > label { margin-bottom: -8px; }
+    .recipe-ingredient-list { display: grid; gap: 8px; }
+    .recipe-ingredient-row { display: grid; grid-template-columns: minmax(0, 1fr) 112px 40px; gap: 8px; align-items: end; }
+    .recipe-ingredient-row > div { min-width: 0; }
+    .recipe-ingredient-row .field { min-height: 42px; padding: 8px; }
+    .recipe-ingredient-remove { min-width: 40px; min-height: 42px; padding: 5px; color: var(--danger); }
+    .recipe-nutrition-preview { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-raised); }
+    .recipe-nutrition-preview > strong { display: block; margin-bottom: 7px; font-size: 13px; }
+    .recipe-nutrition-values { display: flex; flex-wrap: wrap; gap: 6px 12px; color: var(--muted); font-size: 12px; }
     .library-results { min-height: 0; overflow: auto; overscroll-behavior: contain; }
     .library-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
     .library-entry-select { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 4px 0; border: 0; color: var(--text); background: transparent; text-align: left; }
@@ -494,6 +506,7 @@
       .food-library-dialog { width: calc(100% - 20px); }
       .library-dialog-shell { padding: 17px; }
       .library-entry { grid-template-columns: 1fr; gap: 6px; }
+      .recipe-ingredient-row { grid-template-columns: minmax(0, 1fr) 92px 40px; gap: 6px; }
       .library-entry-actions { justify-content: flex-end; }
     }
     .shell { padding-top: 24px; }
@@ -520,6 +533,8 @@
     .history-totals.five-columns .history-total-note { overflow-wrap: anywhere; }
     .history-chart-heading { align-items: center; margin-bottom: 12px; }
     .history-title-wrap { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; }
+    .history-metric-control { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; font-weight: 650; white-space: nowrap; }
+    .history-metric-control select { width: 130px; min-height: 42px; padding: 8px 10px; }
     .history-controls { gap: 6px; }
     .history-controls .history-range-control { margin-right: 4px; }
     .history-controls .icon-button, .history-controls #historyToday, .history-controls input { min-height: 42px; }
@@ -856,7 +871,10 @@
       </section>
       <section class="panel" style="margin-bottom:16px">
         <div class="panel-title history-chart-heading">
-          <div class="history-title-wrap"><div><h2 id="historyChartTitle">Calories over 7 days</h2><div class="muted" id="historyRange" style="font-size:12px;margin-top:3px"></div></div></div>
+          <div class="history-title-wrap">
+            <div><h2 id="historyChartTitle">Calories (kcal) over 7 days</h2><div class="muted" id="historyRange" style="font-size:12px;margin-top:3px"></div></div>
+            <label class="history-metric-control" for="historyChartMetric">Metric<select class="field" id="historyChartMetric" aria-label="History chart metric"><option value="calories">Calories</option></select></label>
+          </div>
           <div class="history-controls">
             <div class="history-range-control" role="group" aria-label="History chart range">
               <button class="secondary-button range-button" type="button" data-history-range="7" aria-pressed="true">7 days</button>
@@ -1099,6 +1117,7 @@
         <button class="icon-button" id="closeFoodLibrary" type="button" aria-label="Close Food Library">×</button>
       </div>
       <input class="field library-search" id="foodLibrarySearch" type="search" placeholder="Search saved foods" aria-label="Search saved foods" autocomplete="off">
+      <button class="secondary-button library-create-recipe" id="createLibraryRecipe" type="button">+ Create Recipe</button>
       <div class="library-results" id="foodLibraryResults"></div>
     </div>
   </dialog>
@@ -1202,6 +1221,7 @@
     let selectedDate = localDateKey(new Date());
     let historyDate = localDateKey(new Date());
     let historyRangeDays = 7;
+    let historyChartMetric = 'calories';
     let historyReportShareText = '';
     let historySearchText = '';
     let historySearchTimer;
@@ -1213,6 +1233,11 @@
     let planDate = localDateKey(new Date());
     let pendingMealRemoval = null;
     let editingSavedFoodId = null;
+    let recipeBuilderActive = false;
+    let editingRecipeId = null;
+    let recipeDraftName = '';
+    let recipeDraftServings = 1;
+    let recipeDraftIngredients = [];
     let editingId = null;
     let activeSuggestionIndex = -1;
     let activeScreen = 'today';
@@ -1951,27 +1976,43 @@
       $('historyToday').disabled = historyDate === today;
       $('historyNext').disabled = historyDate >= today;
       const keys = Array.from({ length: historyRangeDays }, (_, index) => shiftDate(historyDate, index - historyRangeDays + 1));
-      const values = keys.map((key) => indexedDayTotals(dailyTotals, key).calories);
-      const chartGoal = Math.max(1, number(preferences.calorieGoal) || 2000);
-      const max = Math.max(chartGoal, ...values, 1);
+      const metrics = [
+        { key: 'calories', title: 'Calories', unit: 'kcal', format: pretty },
+        ...[['protein', 'Protein'], ['carbs', 'Carbs'], ['fat', 'Fat'], ['fiber', 'Fiber']]
+          .filter(([key]) => preferences.trackedMacros.includes(key))
+          .map(([key, title]) => ({ key, title, unit: 'g', format: grams }))
+      ];
+      if (!metrics.some((metric) => metric.key === historyChartMetric)) historyChartMetric = 'calories';
+      const metric = metrics.find((item) => item.key === historyChartMetric);
+      $('historyChartMetric').innerHTML = metrics.map((item) => `<option value="${item.key}">${item.title}</option>`).join('');
+      $('historyChartMetric').value = historyChartMetric;
+      const days = keys.map((key) => indexedDayTotals(dailyTotals, key));
+      const values = days.map((day) => number(day[metric.key]));
+      const chartGoal = metric.key === 'calories'
+        ? Math.max(1, number(preferences.calorieGoal) || 2000)
+        : number(preferences[`${metric.key}Goal`]) > 0 ? number(preferences[`${metric.key}Goal`]) : null;
+      const max = Math.max(chartGoal || 0, ...values, 1);
       const chart = $('historyChart');
-      const hasEntries = values.some((value) => value > 0);
+      const hasEntries = days.some((day, index) => metric.key === 'fiber' ? day.fiberEntryCount > 0 : values[index] > 0);
       const chartPlotHeight = hasEntries ? 175 : 95;
       chart.classList.toggle('is-empty', !hasEntries);
       chart.dataset.range = String(historyRangeDays);
-      $('historyChartTitle').textContent = `Calories over ${historyRangeDays} days`;
-      chart.setAttribute('aria-label', `Calorie history for the past ${historyRangeDays} days with daily goal marker`);
+      $('historyChartTitle').textContent = `${metric.title} (${metric.unit}) over ${historyRangeDays} days`;
+      chart.setAttribute('aria-label', `${metric.title} history in ${metric.unit === 'g' ? 'grams' : 'kilocalories'} for the past ${historyRangeDays} days${chartGoal === null ? ' without a daily goal marker' : ' with daily goal marker'}`);
       chart.style.gridTemplateColumns = `repeat(${historyRangeDays}, minmax(0, 1fr))`;
-      chart.style.setProperty('--goal-marker-height', `${Math.min(chartPlotHeight, chartGoal / max * chartPlotHeight)}px`);
+      chart.style.setProperty('--goal-marker-height', `${chartGoal === null ? 0 : Math.min(chartPlotHeight, chartGoal / max * chartPlotHeight)}px`);
       document.querySelectorAll('[data-history-range]').forEach((button) => button.setAttribute('aria-pressed', String(Number(button.dataset.historyRange) === historyRangeDays)));
-      chart.innerHTML = '<div class="history-goal-marker" aria-hidden="true"></div>' + keys.map((key, index) => {
+      chart.innerHTML = (chartGoal === null ? '' : '<div class="history-goal-marker" aria-hidden="true"></div>') + keys.map((key, index) => {
         const height = values[index] === 0 ? 0 : Math.max(6, values[index] / max * chartPlotHeight);
         const label = formatDate(key, { weekday: historyRangeDays === 7 ? 'short' : 'narrow' });
         const barClass = values[index] === 0 ? 'bar zero' : 'bar';
-        return `<button type="button" class="history-day ${key === historyDate ? 'selected' : ''}" data-history-day="${key}" aria-label="${escapeHTML(formatDate(key, { weekday: 'long', month: 'long', day: 'numeric' }))}: ${pretty(values[index])} calories"><span class="day-calories">${values[index] ? pretty(values[index]) : ''}</span><span class="bar-area"><i class="${barClass}" style="height:${height}px"></i></span><span class="day-name">${escapeHTML(label)}</span></button>`;
+        const isRecorded = metric.key !== 'fiber' || days[index].fiberEntryCount > 0;
+        const valueLabel = isRecorded && (values[index] > 0 || metric.key === 'fiber') ? metric.format(values[index]) : '';
+        const accessibleValue = isRecorded ? `${metric.format(values[index])} ${metric.unit}` : 'not recorded';
+        return `<button type="button" class="history-day ${key === historyDate ? 'selected' : ''}" data-history-day="${key}" aria-label="${escapeHTML(formatDate(key, { weekday: 'long', month: 'long', day: 'numeric' }))}: ${accessibleValue}"><span class="day-calories">${valueLabel}</span><span class="bar-area"><i class="${barClass}" style="height:${height}px"></i></span><span class="day-name">${escapeHTML(label)}</span></button>`;
       }).join('');
       $('historyRange').textContent = `${formatDate(keys[0], { month: 'short', day: 'numeric' })} – ${formatDate(keys[keys.length - 1], { month: 'short', day: 'numeric', year: 'numeric' })}`;
-      $('historyGoalLabel').textContent = `Goal: ${pretty(number(preferences.calorieGoal) || 2000)} kcal`;
+      $('historyGoalLabel').textContent = chartGoal === null ? `No ${metric.title.toLowerCase()} goal set` : `Goal: ${metric.format(chartGoal)} ${metric.unit}`;
       renderHistoryReport(dailyTotals);
       renderHydrationHistoryReport();
       const list = dayEntries(historyDate);
@@ -2233,8 +2274,146 @@
         $('foodLibrarySearch').focus({ preventScroll: true });
       }
     }
+    function recipeFoodSnapshot(food) {
+      if (!food) return null;
+      return {
+        id: String(food.id),
+        name: String(food.name || ''),
+        serving: String(food.serving || '1 serving'),
+        calories: number(food.calories),
+        protein: number(food.protein),
+        carbs: number(food.carbs),
+        fat: number(food.fat),
+        ...(food.fiber != null && Number.isFinite(Number(food.fiber)) ? { fiber: number(food.fiber) } : {})
+      };
+    }
+    function startRecipeBuilder(recipe = null) {
+      recipeBuilderActive = true;
+      editingSavedFoodId = null;
+      editingRecipeId = recipe ? String(recipe.id) : null;
+      recipeDraftName = recipe?.name || '';
+      recipeDraftServings = Math.max(0.25, number(recipe?.recipeServings) || 1);
+      recipeDraftIngredients = Array.isArray(recipe?.recipeIngredients) ? recipe.recipeIngredients.map((ingredient, index) => ({
+        id: String(ingredient.id || `${Date.now()}-${index}`),
+        foodId: String(ingredient.food?.id || ''),
+        servings: Math.max(0.25, number(ingredient.servings) || 1),
+        foodSnapshot: recipeFoodSnapshot(ingredient.food)
+      })) : [];
+      renderFoodLibrary();
+      $('recipeName')?.focus({ preventScroll: true });
+    }
+    function cancelRecipeBuilder() {
+      recipeBuilderActive = false;
+      editingRecipeId = null;
+      recipeDraftName = '';
+      recipeDraftServings = 1;
+      recipeDraftIngredients = [];
+      renderFoodLibrary();
+    }
+    function recipeDraftNutrition() {
+      const recipeServings = number($('recipeYield')?.value ?? recipeDraftServings);
+      if (recipeServings <= 0 || !recipeDraftIngredients.length) return null;
+      const ingredients = recipeDraftIngredients.map((draft) => {
+        const food = savedFoods.find((item) => String(item.id) === String(draft.foodId) && String(item.id) !== String(editingRecipeId)) || draft.foodSnapshot;
+        const servings = Number(draft.servings);
+        return food && Number.isFinite(servings) && servings > 0 ? { draft, food, servings } : null;
+      });
+      if (ingredients.some((ingredient) => !ingredient)) return null;
+      const validIngredients = ingredients;
+      const total = (key) => validIngredients.reduce((sum, ingredient) => sum + number(ingredient.food[key]) * ingredient.servings, 0) / recipeServings;
+      const fiberTracked = preferences.trackedMacros.includes('fiber');
+      const fiberKnown = validIngredients.every((ingredient) => ingredient.food.fiber != null && Number.isFinite(Number(ingredient.food.fiber)));
+      return {
+        recipeServings,
+        ingredients: validIngredients,
+        calories: total('calories'),
+        protein: total('protein'),
+        carbs: total('carbs'),
+        fat: total('fat'),
+        fiber: fiberTracked && fiberKnown ? total('fiber') : null
+      };
+    }
+    function renderRecipeNutritionPreview() {
+      const preview = $('recipeNutritionPreview');
+      if (!preview) return;
+      const nutrition = recipeDraftNutrition();
+      const nameIsValid = Boolean(String($('recipeName')?.value || recipeDraftName).trim());
+      const saveButton = $('saveLibraryRecipe');
+      if (saveButton) saveButton.disabled = !nutrition || !nameIsValid;
+      if (!nutrition) {
+        preview.innerHTML = '<strong>Nutrition per serving</strong><div class="history-total-note">Choose a saved food for each ingredient to calculate this recipe.</div>';
+        return;
+      }
+      const values = [`${pretty(nutrition.calories)} kcal`];
+      [['protein', 'P'], ['carbs', 'C'], ['fat', 'F'], ['fiber', 'Fi']]
+        .filter(([key]) => preferences.trackedMacros.includes(key))
+        .forEach(([key, label]) => values.push(`${label} ${nutrition[key] == null ? '—' : `${grams(nutrition[key])} g`}`));
+      preview.innerHTML = `<strong>Per serving · Makes ${grams(nutrition.recipeServings)} servings</strong><div class="recipe-nutrition-values">${values.map((value) => `<span>${escapeHTML(value)}</span>`).join('')}</div>`;
+    }
+    function renderRecipeBuilder() {
+      const container = $('foodLibraryResults');
+      const availableFoods = savedFoods.filter((food) => String(food.id) !== String(editingRecipeId));
+      const rows = recipeDraftIngredients.map((draft, index) => {
+        const choices = availableFoods.slice();
+        if (draft.foodSnapshot && !choices.some((food) => String(food.id) === String(draft.foodId))) choices.unshift(draft.foodSnapshot);
+        const options = `<option value="">${choices.length ? 'Choose a saved food' : 'No saved foods yet'}</option>` + choices.map((food) => `<option value="${escapeHTML(food.id)}"${String(food.id) === String(draft.foodId) ? ' selected' : ''}>${escapeHTML(food.name)}</option>`).join('');
+        return `<div class="recipe-ingredient-row" data-recipe-row="${index}">
+          <div><label for="recipeFood${index}">Saved food</label><select class="field" id="recipeFood${index}" data-recipe-food="${index}" required>${options}</select></div>
+          <div><label for="recipeAmount${index}">Amount</label><input class="field" id="recipeAmount${index}" data-recipe-amount="${index}" type="number" min="0.25" step="0.25" value="${number(draft.servings)}" required></div>
+          <button class="secondary-button recipe-ingredient-remove" type="button" data-recipe-remove="${index}" aria-label="Remove ingredient ${index + 1}">×</button>
+        </div>`;
+      }).join('');
+      container.innerHTML = `<form class="recipe-builder" id="libraryRecipeForm">
+        <h3 class="recipe-builder-title">${editingRecipeId ? 'Edit recipe' : 'Create recipe'}</h3>
+        <div><label for="recipeName">Recipe name</label><input class="field" id="recipeName" value="${escapeHTML(recipeDraftName)}" required></div>
+        <div><label for="recipeYield">Number of recipe servings</label><input class="field" id="recipeYield" type="number" min="0.25" step="0.25" value="${number(recipeDraftServings)}" required></div>
+        <div class="recipe-ingredient-list">${rows || '<div class="library-empty">Add saved foods as ingredients to begin.</div>'}</div>
+        <button class="secondary-button" type="button" data-recipe-add-ingredient>+ Add ingredient</button>
+        <div class="recipe-nutrition-preview" id="recipeNutritionPreview" role="status" aria-live="polite"></div>
+        <div class="form-actions"><button class="secondary-button" type="button" data-recipe-cancel>Cancel</button><button class="primary-button" id="saveLibraryRecipe" type="submit">Save recipe</button></div>
+      </form>`;
+      renderRecipeNutritionPreview();
+    }
+    function saveLibraryRecipe() {
+      const name = String($('recipeName')?.value || '').trim();
+      const nutrition = recipeDraftNutrition();
+      if (!name || !nutrition) return;
+      const recipe = {
+        id: editingRecipeId || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`),
+        name,
+        serving: '1 serving',
+        calories: nutrition.calories,
+        protein: nutrition.protein,
+        carbs: nutrition.carbs,
+        fat: nutrition.fat,
+        recipeServings: nutrition.recipeServings,
+        recipeIngredients: nutrition.ingredients.map(({ draft, food, servings }) => ({
+          id: draft.id,
+          food: recipeFoodSnapshot(food),
+          servings
+        })),
+        ...(nutrition.fiber != null ? { fiber: nutrition.fiber } : {})
+      };
+      const existingIndex = savedFoods.findIndex((food) => String(food.id) === String(recipe.id));
+      if (existingIndex >= 0) savedFoods[existingIndex] = recipe;
+      else savedFoods.push(recipe);
+      recipeBuilderActive = false;
+      editingRecipeId = null;
+      editingSavedFoodId = null;
+      recipeDraftIngredients = [];
+      librarySearchText = '';
+      $('foodLibrarySearch').value = '';
+      save();
+      render();
+      renderFoodLibrary();
+      showToast(existingIndex >= 0 ? 'Recipe updated' : 'Recipe saved to Food Library');
+    }
     function renderFoodLibrary() {
       const container = $('foodLibraryResults');
+      if (recipeBuilderActive) {
+        renderRecipeBuilder();
+        return;
+      }
       const editingFood = savedFoods.find((food) => String(food.id) === String(editingSavedFoodId));
       if (editingFood) {
         const macroFields = [['protein', 'Protein'], ['carbs', 'Carbs'], ['fat', 'Fat'], ['fiber', 'Fiber']]
@@ -2274,7 +2453,10 @@
         const macroDetails = macroLabels
           .filter(([key]) => preferences.trackedMacros.includes(key))
           .map(([key, label]) => key === 'fiber' && food.fiber == null ? `${label} —` : `${label} ${grams(number(food[key]))}g`);
-        const details = `Per ${escapeHTML(food.serving || '1 serving')}${macroDetails.length ? ` · ${macroDetails.join(' · ')}` : ''}`;
+        const recipeDetails = Array.isArray(food.recipeIngredients) && food.recipeIngredients.length
+          ? `Recipe · Makes ${grams(number(food.recipeServings) || 1)} servings · `
+          : '';
+        const details = `${recipeDetails}Per ${escapeHTML(food.serving || '1 serving')}${macroDetails.length ? ` · ${macroDetails.join(' · ')}` : ''}`;
         const safeId = escapeHTML(food.id);
         return `<article class="library-entry">
           <button class="library-entry-select" type="button" data-library-select="${safeId}" aria-label="Add ${escapeHTML(food.name)} to ${escapeHTML(libraryMeal)}">
@@ -2799,8 +2981,12 @@
       showToast(unlogged.length ? `Logged ${unlogged.length} planned ${unlogged.length === 1 ? 'food' : 'foods'}` : 'This plan was already logged');
     });
     $('closeFoodLibrary').addEventListener('click', () => $('foodLibraryDialog').close());
+    $('createLibraryRecipe').addEventListener('click', () => startRecipeBuilder());
     $('foodLibraryDialog').addEventListener('close', () => {
       editingSavedFoodId = null;
+      recipeBuilderActive = false;
+      editingRecipeId = null;
+      recipeDraftIngredients = [];
       librarySearchText = '';
       libraryMode = 'log';
       libraryPlanDate = null;
@@ -2811,20 +2997,64 @@
       renderFoodLibrary();
     });
     $('foodLibraryResults').addEventListener('submit', (event) => {
+      if (event.target.id === 'libraryRecipeForm') {
+        event.preventDefault();
+        saveLibraryRecipe();
+        return;
+      }
       if (event.target.id !== 'libraryEditForm') return;
       event.preventDefault();
       saveSavedFoodEdit();
     });
+    const syncRecipeDraft = (event) => {
+      const target = event.target;
+      if (target.id === 'recipeName') recipeDraftName = target.value;
+      if (target.id === 'recipeYield') recipeDraftServings = number(target.value);
+      if (target.dataset.recipeFood !== undefined) {
+        const draft = recipeDraftIngredients[Number(target.dataset.recipeFood)];
+        if (draft) {
+          draft.foodId = target.value;
+          const food = savedFoods.find((item) => String(item.id) === String(target.value) && String(item.id) !== String(editingRecipeId));
+          draft.foodSnapshot = recipeFoodSnapshot(food);
+        }
+      }
+      if (target.dataset.recipeAmount !== undefined) {
+        const draft = recipeDraftIngredients[Number(target.dataset.recipeAmount)];
+        if (draft) draft.servings = number(target.value);
+      }
+      renderRecipeNutritionPreview();
+    };
+    $('foodLibraryResults').addEventListener('input', syncRecipeDraft);
+    $('foodLibraryResults').addEventListener('change', syncRecipeDraft);
     $('foodLibraryResults').addEventListener('click', (event) => {
       const selectButton = event.target.closest('[data-library-select]');
       const editButton = event.target.closest('[data-library-edit]');
       const deleteButton = event.target.closest('[data-library-delete]');
       const cancelButton = event.target.closest('[data-library-cancel-edit]');
+      const addIngredientButton = event.target.closest('[data-recipe-add-ingredient]');
+      const removeIngredientButton = event.target.closest('[data-recipe-remove]');
+      const cancelRecipeButton = event.target.closest('[data-recipe-cancel]');
       if (selectButton) { selectSavedFood(selectButton.dataset.librarySelect); return; }
-      if (editButton) {
-        editingSavedFoodId = editButton.dataset.libraryEdit;
+      if (addIngredientButton) {
+        recipeDraftIngredients.push({ id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`, foodId: '', servings: 1, foodSnapshot: null });
         renderFoodLibrary();
-        $('libraryEditName')?.focus();
+        return;
+      }
+      if (removeIngredientButton) {
+        recipeDraftIngredients.splice(Number(removeIngredientButton.dataset.recipeRemove), 1);
+        renderFoodLibrary();
+        return;
+      }
+      if (cancelRecipeButton) { cancelRecipeBuilder(); return; }
+      if (editButton) {
+        const food = savedFoods.find((item) => String(item.id) === editButton.dataset.libraryEdit);
+        if (food && Array.isArray(food.recipeIngredients) && food.recipeIngredients.length) {
+          startRecipeBuilder(food);
+        } else {
+          editingSavedFoodId = editButton.dataset.libraryEdit;
+          renderFoodLibrary();
+          $('libraryEditName')?.focus();
+        }
         return;
       }
       if (cancelButton) {
@@ -3028,7 +3258,17 @@
             protein: Math.max(0, number(food.protein)),
             carbs: Math.max(0, number(food.carbs)),
             fat: Math.max(0, number(food.fat)),
-            ...(food.fiber != null && Number.isFinite(Number(food.fiber)) ? { fiber: Math.max(0, Number(food.fiber)) } : {})
+            ...(food.fiber != null && Number.isFinite(Number(food.fiber)) ? { fiber: Math.max(0, Number(food.fiber)) } : {}),
+            ...(Array.isArray(food.recipeIngredients) ? {
+              recipeIngredients: food.recipeIngredients
+                .filter((ingredient) => ingredient && ingredient.food && typeof ingredient.food.name === 'string')
+                .map((ingredient, index) => ({
+                  id: String(ingredient.id || `${Date.now()}-${index}`),
+                  food: recipeFoodSnapshot(ingredient.food),
+                  servings: Math.max(0.25, number(ingredient.servings) || 1)
+                }))
+            } : {}),
+            ...(Number.isFinite(Number(food.recipeServings)) && Number(food.recipeServings) > 0 ? { recipeServings: Number(food.recipeServings) } : {})
           }));
         plannedMeals = normalizePlannedMeals(backup.plannedMeals, restoredMeals);
         dailyNotes = normalizeDailyNotes(backup.dailyNotes);
@@ -3095,6 +3335,10 @@
         renderHistory();
         requestAnimationFrame(() => window.scrollTo({ top: previousScrollTop, behavior: 'auto' }));
       });
+    });
+    $('historyChartMetric').addEventListener('change', () => {
+      historyChartMetric = $('historyChartMetric').value;
+      renderHistory();
     });
     $('historyDate').addEventListener('change', () => { if ($('historyDate').value) { historyDate = $('historyDate').value; renderHistory(); } });
     $('historyPrev').addEventListener('click', () => { historyDate = shiftDate(historyDate, -1); renderHistory(); });
