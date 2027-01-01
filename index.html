@@ -213,6 +213,8 @@
     .library-entry-kcal { flex: 0 0 auto; font-size: 13px; font-weight: 700; white-space: nowrap; }
     .library-entry-actions { display: flex; gap: 5px; }
     .library-entry-actions .tiny-button { min-height: 38px; border: 1px solid var(--line); background: var(--panel-raised); color: var(--text); }
+    .library-entry-actions .tiny-button.favorite-button { min-width: 38px; padding: 5px; color: var(--muted); font-size: 19px; line-height: 1; }
+    .library-entry-actions .tiny-button.favorite-button[aria-pressed="true"] { color: #f2c75c; }
     .library-entry-actions .tiny-button.delete { color: var(--danger); border-color: #71413d; }
     .library-empty { padding: 30px 12px; border: 1px dashed #354038; border-radius: 14px; color: var(--muted); text-align: center; }
     .library-empty strong { display: block; margin-bottom: 4px; color: var(--text); }
@@ -903,7 +905,7 @@
       </section>
       <div class="history-grid">
         <section class="panel">
-          <div class="panel-title"><div><h2 id="historyDayTitle">Daily totals</h2><div class="muted" id="historyDaySubtitle" style="font-size:12px;margin-top:3px"></div></div></div>
+          <div class="panel-title"><div><h2 id="historyDayTitle">Daily totals</h2><div class="muted" id="historyDaySubtitle" style="font-size:12px;margin-top:3px"></div></div><button class="secondary-button" id="copyHistoryDay" type="button" disabled>Copy day</button></div>
           <div class="history-totals" id="historyTotals"></div>
         </section>
         <section class="panel">
@@ -1149,6 +1151,18 @@
       <label for="mealRemovalDestination">Move logged and planned foods to</label>
       <select class="field" id="mealRemovalDestination"></select>
       <div class="form-actions"><button class="secondary-button" id="cancelMealRemoval" type="button">Cancel</button><button class="primary-button" id="confirmMealRemoval" type="button">Move foods & remove</button></div>
+    </div>
+  </dialog>
+  <dialog class="food-library-dialog export-dialog" id="copyHistoryDayDialog" aria-labelledby="copyHistoryDayTitle">
+    <div class="library-dialog-shell">
+      <div class="library-dialog-header">
+        <div><h2 id="copyHistoryDayTitle">Copy day</h2><p id="copyHistoryDayDescription"></p></div>
+        <button class="icon-button" id="closeCopyHistoryDay" type="button" aria-label="Cancel copying day">×</button>
+      </div>
+      <label for="copyHistoryToDate">Copy to date</label>
+      <input class="field" id="copyHistoryToDate" type="date">
+      <div class="body-copy" id="copyHistoryDateNote" role="status" aria-live="polite" style="margin:8px 0 0"></div>
+      <div class="form-actions"><button class="secondary-button" id="cancelCopyHistoryDay" type="button">Cancel</button><button class="primary-button" id="confirmCopyHistoryDay" type="button">Copy day</button></div>
     </div>
   </dialog>
   <div class="export-print-report" id="exportPrintReport" aria-hidden="true"></div>
@@ -1967,6 +1981,38 @@
       const hitRate = Math.round(hitCount / loggedDays.length * 100);
       $('hydrationHistoryGrid').innerHTML = `<article class="history-report-card"><small>Average intake</small><strong>${pretty(average)} <span>mL/day</span></strong><div class="history-report-meta">Across ${loggedDays.length} days with hydration entries</div></article><article class="history-report-card"><small>Hydration goal hit rate</small><strong>${hitRate}%</strong><div class="history-report-meta">${hitCount} of ${loggedDays.length} logged days met ${pretty(goal)} mL</div></article>`;
     }
+    function copyHistoryEntriesTo(destinationDate) {
+      const sourceEntries = dayEntries(historyDate);
+      const today = localDateKey(new Date());
+      if (!sourceEntries.length || !destinationDate || destinationDate === historyDate || destinationDate > today) return 0;
+      const usedIds = new Set(entries.map((entry) => String(entry.id)));
+      const copies = sourceEntries.map((entry) => {
+        let id = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+        while (usedIds.has(String(id))) id = `${Date.now()}-${Math.random()}`;
+        usedIds.add(String(id));
+        return { ...entry, id, date: destinationDate };
+      });
+      entries.push(...copies);
+      save();
+      render();
+      return copies.length;
+    }
+    function updateCopyHistoryDateState() {
+      const destinationDate = $('copyHistoryToDate').value;
+      const sameDate = destinationDate === historyDate;
+      $('copyHistoryDateNote').textContent = sameDate ? 'Choose a different date from the selected day.' : '';
+      $('confirmCopyHistoryDay').disabled = !destinationDate || destinationDate > localDateKey(new Date()) || sameDate || dayEntries(historyDate).length === 0;
+    }
+    function openCopyHistoryDay() {
+      const today = localDateKey(new Date());
+      const count = dayEntries(historyDate).length;
+      if (!count) return;
+      $('copyHistoryToDate').max = today;
+      $('copyHistoryToDate').value = historyDate === today ? shiftDate(historyDate, -1) : today;
+      $('copyHistoryDayDescription').textContent = `Copy all ${count} ${count === 1 ? 'food entry' : 'food entries'} from ${formatDate(historyDate, { month: 'long', day: 'numeric', year: 'numeric' })}. The original day stays unchanged.`;
+      updateCopyHistoryDateState();
+      $('copyHistoryDayDialog').showModal();
+    }
     function renderHistory(dailyTotals = dailyTotalsIndex()) {
       renderHistorySearch();
       const today = localDateKey(new Date());
@@ -2021,6 +2067,7 @@
       const tracked = [['protein', 'Protein'], ['carbs', 'Carbs'], ['fat', 'Fat'], ['fiber', 'Fiber']].filter(([key]) => preferences.trackedMacros.includes(key));
       $('historyDayTitle').textContent = formatDate(historyDate, { weekday: 'long', month: 'long', day: 'numeric' });
       $('historyDaySubtitle').textContent = `${list.length} ${list.length === 1 ? 'food entry' : 'food entries'}`;
+      $('copyHistoryDay').disabled = list.length === 0;
       $('historyTotals').classList.toggle('five-columns', tracked.length === 4);
       $('historyTotals').innerHTML = [
         `<div class="history-total"><small>Calories</small><strong>${pretty(sum.calories)} kcal</strong>${historyProgressMarkup('Calories', sum.calories, goal, 'kcal', 'calories')}</div>`,
@@ -2237,6 +2284,13 @@
       box.hidden = false;
       updateSuggestionAccessibility();
     }
+    function toggleSavedFoodFavorite(id) {
+      savedFoods = savedFoods.map((food) => String(food.id) === String(id)
+        ? { ...food, isFavorite: !Boolean(food.isFavorite) }
+        : food);
+      save();
+      renderFoodLibrary();
+    }
     function saveEntryToLibrary(id) {
       const entry = entries.find((item) => String(item.id) === String(id));
       if (!entry) return;
@@ -2251,8 +2305,10 @@
         fiber: entry.fiber
       };
       const existingIndex = savedFoods.findIndex((item) => String(item.id) === food.id);
-      if (existingIndex >= 0) savedFoods[existingIndex] = food;
-      else savedFoods.push(food);
+      if (existingIndex >= 0) {
+        food.isFavorite = Boolean(savedFoods[existingIndex].isFavorite);
+        savedFoods[existingIndex] = food;
+      } else savedFoods.push(food);
       save();
       render();
       if ($('foodLibraryDialog').open) renderFoodLibrary();
@@ -2395,8 +2451,10 @@
         ...(nutrition.fiber != null ? { fiber: nutrition.fiber } : {})
       };
       const existingIndex = savedFoods.findIndex((food) => String(food.id) === String(recipe.id));
-      if (existingIndex >= 0) savedFoods[existingIndex] = recipe;
-      else savedFoods.push(recipe);
+      if (existingIndex >= 0) {
+        recipe.isFavorite = Boolean(savedFoods[existingIndex].isFavorite);
+        savedFoods[existingIndex] = recipe;
+      } else savedFoods.push(recipe);
       recipeBuilderActive = false;
       editingRecipeId = null;
       editingSavedFoodId = null;
@@ -2439,7 +2497,7 @@
       const query = librarySearchText.trim().toLocaleLowerCase();
       const foods = savedFoods
         .filter((food) => String(food.name || '').toLocaleLowerCase().includes(query))
-        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+        .sort((a, b) => Number(Boolean(b.isFavorite)) - Number(Boolean(a.isFavorite)) || String(a.name || '').localeCompare(String(b.name || '')));
       if (!savedFoods.length) {
         container.innerHTML = '<div class="library-empty"><strong>Your library is empty</strong>Save a food from your log to reuse its serving and nutrition details here.</div>';
         return;
@@ -2463,7 +2521,7 @@
             <span class="library-entry-copy"><strong>${escapeHTML(food.name)}</strong><small>${details}</small></span>
             <span class="library-entry-kcal">${pretty(number(food.calories))} kcal</span>
           </button>
-          <span class="library-entry-actions"><button class="tiny-button" type="button" data-library-edit="${safeId}">Edit</button><button class="tiny-button delete" type="button" data-library-delete="${safeId}">Remove</button></span>
+          <span class="library-entry-actions"><button class="tiny-button favorite-button" type="button" data-library-favorite="${safeId}" aria-label="${food.isFavorite ? `Remove ${escapeHTML(food.name)} from favorites` : `Add ${escapeHTML(food.name)} to favorites`}" aria-pressed="${Boolean(food.isFavorite)}"><span aria-hidden="true">${food.isFavorite ? '★' : '☆'}</span></button><button class="tiny-button" type="button" data-library-edit="${safeId}">Edit</button><button class="tiny-button delete" type="button" data-library-delete="${safeId}">Remove</button></span>
         </article>`;
       }).join('');
     }
@@ -3028,6 +3086,7 @@
     $('foodLibraryResults').addEventListener('change', syncRecipeDraft);
     $('foodLibraryResults').addEventListener('click', (event) => {
       const selectButton = event.target.closest('[data-library-select]');
+      const favoriteButton = event.target.closest('[data-library-favorite]');
       const editButton = event.target.closest('[data-library-edit]');
       const deleteButton = event.target.closest('[data-library-delete]');
       const cancelButton = event.target.closest('[data-library-cancel-edit]');
@@ -3035,6 +3094,7 @@
       const removeIngredientButton = event.target.closest('[data-recipe-remove]');
       const cancelRecipeButton = event.target.closest('[data-recipe-cancel]');
       if (selectButton) { selectSavedFood(selectButton.dataset.librarySelect); return; }
+      if (favoriteButton) { toggleSavedFoodFavorite(favoriteButton.dataset.libraryFavorite); return; }
       if (addIngredientButton) {
         recipeDraftIngredients.push({ id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`, foodId: '', servings: 1, foodSnapshot: null });
         renderFoodLibrary();
@@ -3252,6 +3312,7 @@
           .filter((food) => food && typeof food.name === 'string' && food.name.trim())
           .map((food) => ({
             id: String(food.id || (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`)),
+            isFavorite: Boolean(food.isFavorite),
             name: food.name.trim(),
             serving: String(food.serving || '1 serving'),
             calories: Math.max(0, number(food.calories)),
@@ -3341,6 +3402,18 @@
       renderHistory();
     });
     $('historyDate').addEventListener('change', () => { if ($('historyDate').value) { historyDate = $('historyDate').value; renderHistory(); } });
+    $('copyHistoryDay').addEventListener('click', openCopyHistoryDay);
+    $('closeCopyHistoryDay').addEventListener('click', () => $('copyHistoryDayDialog').close());
+    $('cancelCopyHistoryDay').addEventListener('click', () => $('copyHistoryDayDialog').close());
+    $('copyHistoryToDate').addEventListener('input', updateCopyHistoryDateState);
+    $('copyHistoryToDate').addEventListener('change', updateCopyHistoryDateState);
+    $('confirmCopyHistoryDay').addEventListener('click', () => {
+      const destinationDate = $('copyHistoryToDate').value;
+      const copiedCount = copyHistoryEntriesTo(destinationDate);
+      if (!copiedCount) return;
+      $('copyHistoryDayDialog').close();
+      showToast(`Copied ${copiedCount} ${copiedCount === 1 ? 'food' : 'foods'} to ${formatDate(destinationDate, { month: 'short', day: 'numeric', year: 'numeric' })}. Original day unchanged.`);
+    });
     $('historyPrev').addEventListener('click', () => { historyDate = shiftDate(historyDate, -1); renderHistory(); });
     $('historyNext').addEventListener('click', () => {
       const next = shiftDate(historyDate, 1);
