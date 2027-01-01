@@ -9,6 +9,7 @@ struct FoodEstimate: Sendable {
     let proteinPerServing: Double
     let carbohydratesPerServing: Double
     let fatPerServing: Double
+    let fiberPerServing: Double?
     let matchedLabel: String?
     let confidence: Double
     let hasSpecificMatch: Bool
@@ -24,31 +25,32 @@ struct FoodReference: Identifiable, Sendable {
     let protein: Double
     let carbohydrates: Double
     let fat: Double
+    var fiber: Double? = nil
 }
 
 enum LocalFoodEstimator {
     private static let baseReferences: [FoodReference] = [
         FoodReference(name: "Cheeseburger", keywords: ["cheeseburger"], serving: "1 burger", calories: 535, protein: 30, carbohydrates: 40, fat: 27),
-        FoodReference(name: "French fries", keywords: ["french fries", "fries"], serving: "100 g", calories: 312, protein: 3.4, carbohydrates: 41, fat: 15),
+        FoodReference(name: "French fries", keywords: ["french fries", "fries"], serving: "100 g", calories: 312, protein: 3.4, carbohydrates: 41, fat: 15, fiber: 3.8),
         FoodReference(name: "Ice cream", keywords: ["ice cream", "icecream"], serving: "1/2 cup", calories: 137, protein: 2, carbohydrates: 16, fat: 7),
         FoodReference(name: "Doughnut", keywords: ["doughnut", "donut"], serving: "1 doughnut", calories: 260, protein: 4, carbohydrates: 31, fat: 14),
         FoodReference(name: "Hamburger", keywords: ["hamburger", "burger"], serving: "1 burger", calories: 354, protein: 20, carbohydrates: 29, fat: 17),
         FoodReference(name: "Sandwich", keywords: ["sandwich", "submarine sandwich"], serving: "1 sandwich", calories: 350, protein: 18, carbohydrates: 35, fat: 14),
         FoodReference(name: "Pizza", keywords: ["pizza"], serving: "1 slice", calories: 285, protein: 12, carbohydrates: 36, fat: 10),
-        FoodReference(name: "Salad", keywords: ["salad", "green salad"], serving: "1 medium bowl", calories: 150, protein: 5, carbohydrates: 15, fat: 8),
+        FoodReference(name: "Salad", keywords: ["salad", "green salad"], serving: "1 medium bowl", calories: 150, protein: 5, carbohydrates: 15, fat: 8, fiber: 3.5),
         FoodReference(name: "Taco", keywords: ["taco"], serving: "1 taco", calories: 170, protein: 9, carbohydrates: 15, fat: 8),
         FoodReference(name: "Sushi", keywords: ["sushi"], serving: "1 piece", calories: 50, protein: 2, carbohydrates: 7, fat: 1),
         FoodReference(name: "Chicken", keywords: ["chicken"], serving: "100 g cooked", calories: 165, protein: 31, carbohydrates: 0, fat: 3.6),
         FoodReference(name: "Salmon", keywords: ["salmon"], serving: "100 g cooked", calories: 206, protein: 22, carbohydrates: 0, fat: 12),
         FoodReference(name: "Steak", keywords: ["steak", "beef steak"], serving: "100 g cooked", calories: 250, protein: 26, carbohydrates: 0, fat: 16),
-        FoodReference(name: "Pasta", keywords: ["pasta", "spaghetti", "macaroni", "noodle"], serving: "1 cup cooked", calories: 220, protein: 8, carbohydrates: 43, fat: 1.3),
+        FoodReference(name: "Pasta", keywords: ["pasta", "spaghetti", "macaroni", "noodle"], serving: "1 cup cooked", calories: 220, protein: 8, carbohydrates: 43, fat: 1.3, fiber: 2.5),
         FoodReference(name: "Rice", keywords: ["rice"], serving: "1 cup cooked", calories: 205, protein: 4.3, carbohydrates: 45, fat: 0.4),
-        FoodReference(name: "Broccoli", keywords: ["broccoli"], serving: "1 cup cooked", calories: 55, protein: 3.7, carbohydrates: 11, fat: 0.6),
-        FoodReference(name: "Potato", keywords: ["potato"], serving: "1 medium potato", calories: 161, protein: 4.3, carbohydrates: 37, fat: 0.2),
-        FoodReference(name: "Avocado", keywords: ["avocado"], serving: "1 medium avocado", calories: 240, protein: 3, carbohydrates: 13, fat: 22),
+        FoodReference(name: "Broccoli", keywords: ["broccoli"], serving: "1 cup cooked", calories: 55, protein: 3.7, carbohydrates: 11, fat: 0.6, fiber: 5.1),
+        FoodReference(name: "Potato", keywords: ["potato"], serving: "1 medium potato", calories: 161, protein: 4.3, carbohydrates: 37, fat: 0.2, fiber: 3.8),
+        FoodReference(name: "Avocado", keywords: ["avocado"], serving: "1 medium avocado", calories: 240, protein: 3, carbohydrates: 13, fat: 22, fiber: 10),
         FoodReference(name: "Pancake", keywords: ["pancake"], serving: "1 medium pancake", calories: 175, protein: 5, carbohydrates: 22, fat: 8),
         FoodReference(name: "Waffle", keywords: ["waffle"], serving: "1 waffle", calories: 220, protein: 6, carbohydrates: 25, fat: 11),
-        FoodReference(name: "Oatmeal", keywords: ["oatmeal", "porridge"], serving: "1 cup cooked", calories: 154, protein: 5, carbohydrates: 27, fat: 3),
+        FoodReference(name: "Oatmeal", keywords: ["oatmeal", "porridge"], serving: "1 cup cooked", calories: 154, protein: 5, carbohydrates: 27, fat: 3, fiber: 4),
         FoodReference(name: "Cereal", keywords: ["cereal"], serving: "1 cup", calories: 150, protein: 3, carbohydrates: 30, fat: 2),
         FoodReference(name: "Yogurt", keywords: ["yogurt", "yoghurt"], serving: "1 cup", calories: 150, protein: 8, carbohydrates: 18, fat: 4),
         FoodReference(name: "Egg", keywords: ["egg", "omelet", "omelette"], serving: "1 large egg", calories: 72, protein: 6.3, carbohydrates: 0.4, fat: 4.8),
@@ -56,8 +58,8 @@ enum LocalFoodEstimator {
         FoodReference(name: "Soup", keywords: ["soup"], serving: "1 cup", calories: 150, protein: 8, carbohydrates: 18, fat: 5),
         FoodReference(name: "Cake", keywords: ["cake", "cheesecake"], serving: "1 slice", calories: 350, protein: 4, carbohydrates: 50, fat: 15),
         FoodReference(name: "Cookie", keywords: ["cookie", "biscuit"], serving: "1 medium cookie", calories: 160, protein: 2, carbohydrates: 22, fat: 8),
-        FoodReference(name: "Apple", keywords: ["apple"], serving: "1 medium apple", calories: 95, protein: 0.5, carbohydrates: 25, fat: 0.3),
-        FoodReference(name: "Banana", keywords: ["banana"], serving: "1 medium banana", calories: 105, protein: 1.3, carbohydrates: 27, fat: 0.4),
+        FoodReference(name: "Apple", keywords: ["apple"], serving: "1 medium apple", calories: 95, protein: 0.5, carbohydrates: 25, fat: 0.3, fiber: 4.4),
+        FoodReference(name: "Banana", keywords: ["banana"], serving: "1 medium banana", calories: 105, protein: 1.3, carbohydrates: 27, fat: 0.4, fiber: 3.1),
         FoodReference(name: "Orange", keywords: ["orange"], serving: "1 medium orange", calories: 62, protein: 1.2, carbohydrates: 15, fat: 0.2),
         FoodReference(name: "Strawberries", keywords: ["strawberry", "strawberries"], serving: "1 cup", calories: 49, protein: 1, carbohydrates: 12, fat: 0.5),
         FoodReference(name: "Grapes", keywords: ["grape", "grapes"], serving: "1 cup", calories: 104, protein: 1.1, carbohydrates: 27, fat: 0.2),
@@ -67,7 +69,7 @@ enum LocalFoodEstimator {
         FoodReference(name: "Butter", keywords: ["butter"], serving: "1 tbsp", calories: 102, protein: 0.1, carbohydrates: 0, fat: 11.5),
         FoodReference(name: "Peanut butter", keywords: ["peanut butter"], serving: "1 tbsp", calories: 94, protein: 3.6, carbohydrates: 3.2, fat: 8),
         FoodReference(name: "Almonds", keywords: ["almond", "almonds"], serving: "1 oz", calories: 164, protein: 6, carbohydrates: 6, fat: 14),
-        FoodReference(name: "Black beans", keywords: ["black bean", "black beans"], serving: "1 cup cooked", calories: 227, protein: 15, carbohydrates: 41, fat: 0.9),
+        FoodReference(name: "Black beans", keywords: ["black bean", "black beans"], serving: "1 cup cooked", calories: 227, protein: 15, carbohydrates: 41, fat: 0.9, fiber: 15),
         FoodReference(name: "Lentils", keywords: ["lentil", "lentils"], serving: "1 cup cooked", calories: 230, protein: 18, carbohydrates: 40, fat: 0.8),
         FoodReference(name: "Chickpeas", keywords: ["chickpea", "chickpeas", "garbanzo"], serving: "1 cup cooked", calories: 269, protein: 14.5, carbohydrates: 45, fat: 4.2),
         FoodReference(name: "Carrot", keywords: ["carrot", "carrots"], serving: "1 cup sliced", calories: 52, protein: 1.2, carbohydrates: 12, fat: 0.3),
@@ -139,6 +141,7 @@ enum LocalFoodEstimator {
                     proteinPerServing: reference.protein,
                     carbohydratesPerServing: reference.carbohydrates,
                     fatPerServing: reference.fat,
+                    fiberPerServing: reference.fiber,
                     matchedLabel: observation.identifier,
                     confidence: Double(observation.confidence),
                     hasSpecificMatch: true
@@ -153,6 +156,7 @@ enum LocalFoodEstimator {
             proteinPerServing: 0,
             carbohydratesPerServing: 0,
             fatPerServing: 0,
+            fiberPerServing: nil,
             matchedLabel: observations.first?.identifier,
             confidence: Double(observations.first?.confidence ?? 0),
             hasSpecificMatch: false

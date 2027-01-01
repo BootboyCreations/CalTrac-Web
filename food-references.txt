@@ -87,8 +87,8 @@ enum AdditionalFoodReferences {
         food("Blueberry muffin", "1 medium muffin", 380, 6, 58, 14),
         food("Chocolate chip muffin", "1 medium muffin", 430, 6, 60, 18),
         food("Cinnamon roll", "1 medium roll", 350, 6, 55, 12),
-        food("Oatmeal with banana", "1 bowl", 280, 7, 55, 5),
-        food("Overnight oats with berries", "1 jar", 320, 12, 49, 8),
+        food("Oatmeal with banana", "1 bowl", 280, 7, 55, 5, fiber: 7),
+        food("Overnight oats with berries", "1 jar", 320, 12, 49, 8, fiber: 7),
         food("Yogurt granola and berries", "1 bowl", 340, 17, 45, 10),
         food("Breakfast parfait", "1 cup", 280, 14, 42, 6),
         food("Sausage breakfast burrito", "1 burrito", 600, 25, 55, 30),
@@ -107,7 +107,7 @@ enum AdditionalFoodReferences {
         food("Sausage egg English muffin", "1 sandwich", 420, 21, 31, 23),
         food("Grits with cheese", "1 cup", 250, 8, 32, 10),
         food("Biscuits and gravy", "1 serving", 480, 12, 48, 27),
-        food("Chia pudding", "1 cup", 280, 8, 35, 12),
+        food("Chia pudding", "1 cup", 280, 8, 35, 12, fiber: 10),
         food("Cereal with milk", "1 bowl", 220, 8, 40, 4),
         food("Toast with jam", "2 slices", 260, 7, 50, 4),
         food("Quiche Lorraine", "1 slice", 420, 18, 28, 27),
@@ -254,9 +254,9 @@ enum AdditionalFoodReferences {
     private static let soupsSaladsSides: [FoodReference] = [
         food("Chicken noodle soup", "1 cup", 150, 9, 16, 5),
         food("Tomato soup", "1 cup", 160, 4, 25, 5),
-        food("Lentil soup", "1 cup", 180, 12, 30, 2),
-        food("Minestrone soup", "1 cup", 150, 6, 25, 3),
-        food("Broccoli cheddar soup", "1 cup", 280, 10, 22, 17),
+        food("Lentil soup", "1 cup", 180, 12, 30, 2, fiber: 8),
+        food("Minestrone soup", "1 cup", 150, 6, 25, 3, fiber: 5),
+        food("Broccoli cheddar soup", "1 cup", 280, 10, 22, 17, fiber: 3),
         food("Clam chowder", "1 cup", 230, 8, 26, 11),
         food("French onion soup", "1 cup", 200, 8, 24, 8),
         food("Split pea soup", "1 cup", 180, 12, 30, 3),
@@ -267,7 +267,7 @@ enum AdditionalFoodReferences {
         food("Greek salad", "1 bowl", 300, 8, 18, 22),
         food("Cobb salad", "1 bowl", 600, 35, 20, 42),
         food("Spinach strawberry salad", "1 bowl", 320, 12, 35, 15),
-        food("Quinoa salad", "1 cup", 280, 9, 40, 9),
+        food("Quinoa salad", "1 cup", 280, 9, 40, 9, fiber: 5),
         food("Coleslaw", "1 cup", 150, 1, 18, 8),
         food("Potato salad", "1 cup", 358, 6, 31, 24),
         food("Macaroni salad", "1 cup", 310, 7, 42, 12),
@@ -306,7 +306,7 @@ enum AdditionalFoodReferences {
         food("Creamed spinach", "1/2 cup", 150, 5, 8, 11),
         food("Brussels sprouts with bacon", "1 cup", 150, 7, 12, 9),
         food("Roasted beet salad", "1 cup", 120, 4, 20, 3),
-        food("Three bean salad", "1 cup", 210, 10, 38, 3),
+        food("Three bean salad", "1 cup", 210, 10, 38, 3, fiber: 10),
         food("Chicken Caesar pasta salad", "1 cup", 360, 22, 34, 15),
         food("Tuna pasta salad", "1 cup", 320, 18, 37, 11),
         food("Broccoli salad", "1 cup", 220, 7, 22, 13),
@@ -315,7 +315,7 @@ enum AdditionalFoodReferences {
     ]
 
     private static let snacksDesserts: [FoodReference] = [
-        food("Air-popped popcorn", "3 cups", 93, 3, 19, 1),
+        food("Air-popped popcorn", "3 cups", 93, 3, 19, 1, fiber: 3.6),
         food("Buttered popcorn", "3 cups", 160, 3, 18, 9),
         food("Potato chips", "1 oz", 152, 2, 15, 10),
         food("Tortilla chips", "1 oz", 140, 2, 19, 7),
@@ -323,7 +323,7 @@ enum AdditionalFoodReferences {
         food("Granola bar", "1 bar", 190, 4, 29, 7),
         food("Protein bar", "1 bar", 220, 20, 23, 8),
         food("Trail mix", "1 oz", 140, 4, 15, 8),
-        food("Hummus and carrots snack", "1 serving", 150, 5, 17, 7),
+        food("Hummus and carrots snack", "1 serving", 150, 5, 17, 7, fiber: 4),
         food("String cheese", "1 stick", 80, 7, 1, 6),
         food("Beef jerky", "1 oz", 80, 13, 6, 1),
         food("Chicken nuggets", "6 nuggets", 270, 15, 18, 16),
@@ -583,7 +583,8 @@ enum AdditionalFoodReferences {
         _ calories: Double,
         _ protein: Double,
         _ carbohydrates: Double,
-        _ fat: Double
+        _ fat: Double,
+        fiber: Double? = nil
     ) -> FoodReference {
         FoodReference(
             name: name,
@@ -592,7 +593,8 @@ enum AdditionalFoodReferences {
             calories: calories,
             protein: protein,
             carbohydrates: carbohydrates,
-            fat: fat
+            fat: fat,
+            fiber: fiber
         )
     }
 }

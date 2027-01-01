@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'caltrac-static-v2';
+const STATIC_CACHE = 'caltrac-static-v8';
 const PHOTO_MODEL_CACHE = 'caltrac-photo-model-v1';
 const SHELL_FILES = [
   './',
